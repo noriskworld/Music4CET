@@ -1,0 +1,156 @@
+[
+    {
+        "title": "Song Title] -",
+        "artist": "[歌手名]",
+        "genre": "90s Pop / Country / R&B]",
+        "difficulty": 4,
+        "point": "虚拟语气/定语从句/听力连读]",
+        "id": 21,
+        "vocab": [],
+        "cloze": [
+            {
+                "text": "part 1 (1) __________, lyrics line part 2...",
+                "answer": ""
+            },
+            {
+                "text": "part 3 (2) __________, lyrics line part 4...",
+                "answer": ""
+            },
+            {
+                "text": "part 1 (1) __________, lyrics line part 2...",
+                "answer": "?"
+            },
+            {
+                "text": "part 3 (2) __________, lyrics line part 4...",
+                "answer": "?"
+            }
+        ],
+        "syntax": {},
+        "grammar": {}
+    },
+    {
+        "title": "Greatest Love of All",
+        "artist": "Whitney Houston",
+        "genre": "80s R&B / Soul Ballad",
+        "difficulty": 2,
+        "point": "动名词作主语(Gerund as\nSubject) /抽象名词听写",
+        "id": 21,
+        "vocab": [
+            {
+                "word": "Dignity",
+                "def": "[n.尊严]",
+                "note": ""
+            },
+            {
+                "word": "Possess",
+                "def": "[v.拥有]",
+                "note": ""
+            },
+            {
+                "word": "Remind",
+                "def": "[v.提醒]",
+                "note": ""
+            }
+        ],
+        "cloze": [
+            {
+                "text": "them all the beauty they (1) __________ inside",
+                "answer": "?"
+            },
+            {
+                "text": "Give them a sense of (2) __________ to make it easier",
+                "answer": "?"
+            },
+            {
+                "text": "Let the children's laughter (3) __________ us how we used to be",
+                "answer": "?"
+            },
+            {
+                "text": "At least I'll live as I (4) __________",
+                "answer": "?"
+            },
+            {
+                "text": "They can't take away my (5) __________",
+                "answer": "?"
+            }
+        ],
+        "syntax": {},
+        "grammar": {}
+    },
+    {
+        "title": "Easy On Me",
+        "artist": "Adele",
+        "genre": "2021 / Pop Ballad (抒情流行)",
+        "difficulty": 1,
+        "point": "",
+        "id": 1,
+        "vocab": [
+            {
+                "word": "Room",
+                "def": "[n.余地/空间] (不可数名词，四级完形常考点，区别于“房间”)",
+                "note": ""
+            },
+            {
+                "word": "Intention",
+                "def": "[n.意图/初衷] (阅读理解态度题高频词)",
+                "note": ""
+            },
+            {
+                "word": "Deny",
+                "def": "[v.否认]",
+                "note": ""
+            }
+        ],
+        "cloze": [
+            {
+                "text": "ain't no (1) __________ for things to change",
+                "answer": "?"
+            },
+            {
+                "text": "When we are both so deeply (2) __________ in our ways",
+                "answer": "?"
+            },
+            {
+                "text": "You can't (3) __________ how hard I have tried",
+                "answer": "?"
+            },
+            {
+                "text": "I had good (4) __________ and the highest hopes",
+                "answer": "?"
+            }
+        ],
+        "syntax": {},
+        "grammar": {}
+    },
+    {
+        "title": "Breakaway",
+        "artist": "经典流行(Pop Rock)",
+        "genre": "经典流行(Pop Rock)",
+        "difficulty": 2,
+        "id": 17,
+        "vocab": [
+            {
+                "word": "Risk",
+                "def": "(n./v.风险)",
+                "note": ""
+            },
+            {
+                "word": "Sacrifice",
+                "def": "(v./n.牺牲)",
+                "note": ""
+            },
+            {
+                "word": "Satisfied",
+                "def": "(adj.满意的)",
+                "note": ""
+            }
+        ],
+        "cloze": [],
+        "syntax": {
+            "target": "\"I'll do what it\ntakes 'til I touch the sky.\""
+        },
+        "grammar": {
+            "rule": "动词短语\"End up\""
+        }
+    }
+]

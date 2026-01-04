@@ -1,0 +1,2037 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CET-4/6 Music English Course</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Nunito:wght@400;600;700&display=swap');
+
+        body {
+            font-family: 'Nunito', 'Noto Sans SC', sans-serif;
+            background-color: #f3f4f6;
+        }
+
+        /* Transitions */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Card Hover Effects */
+        .song-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .song-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Tab Content Logic */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        /* Flashcards */
+        .flashcard {
+            perspective: 1000px;
+            height: 240px;
+            cursor: pointer;
+        }
+
+        .flashcard-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+
+        .flashcard.flipped .flashcard-inner {
+            transform: rotateY(180deg);
+        }
+
+        .flashcard-front,
+        .flashcard-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .flashcard-front {
+            background-color: white;
+            border: 1px solid #e5e7eb;
+        }
+
+        .flashcard-back {
+            background-color: #eff6ff;
+            border: 2px solid #3b82f6;
+            transform: rotateY(180deg);
+        }
+
+        /* Cloze Styles */
+        .cloze-input {
+            border-bottom: 2px solid #cbd5e1;
+            color: #2563eb;
+            font-weight: bold;
+            padding: 0 5px;
+            cursor: pointer;
+        }
+
+        .cloze-revealed .cloze-answer {
+            display: inline;
+        }
+
+        .cloze-revealed .cloze-placeholder {
+            display: none;
+        }
+
+        .cloze-answer {
+            display: none;
+        }
+
+        /* Hide Scrollbar */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+
+<body class="text-gray-800 flex flex-col min-h-screen">
+
+    <!-- Navbar -->
+    <nav class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center cursor-pointer" onclick="showDashboard()">
+                    <i class="fa-solid fa-music text-blue-600 text-2xl mr-3"></i>
+                    <span class="font-bold text-xl tracking-tight text-gray-900">Music English Class</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="showDashboard()" id="backBtn"
+                        class="hidden text-sm text-gray-600 hover:text-blue-600 font-semibold transition mr-4">
+                        <i class="fa-solid fa-arrow-left mr-1"></i> Back to List
+                    </button>
+                    <button onclick="toggleTeacherMode()" id="teacherModeBtn"
+                        class="text-sm bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2 px-4 rounded transition border border-gray-300">
+                        <i class="fa-solid fa-chalkboard-user mr-1"></i> Teacher Mode
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="max-w-6xl mx-auto px-4 py-8 sm:px-6 flex-grow w-full">
+
+        <!-- VIEW 1: Dashboard (List of Songs) -->
+        <div id="dashboard-view" class="fade-in">
+            <header class="mb-8 text-center">
+                <h1 class="text-4xl font-extrabold text-gray-900 mb-2">CET-4/6 Music Playlist</h1>
+                <p class="text-gray-500">22 Songs • 4 Phases • Immersion Learning</p>
+            </header>
+
+            <div id="song-grid" class="space-y-12">
+                <!-- Phases will be injected here via JS -->
+            </div>
+        </div>
+
+        <!-- VIEW 2: Lesson Plan (The Template) -->
+        <div id="lesson-view" class="hidden fade-in">
+
+            <!-- Dynamic Header -->
+            <header class="bg-white rounded-2xl shadow-sm p-6 mb-6 border-l-8 border-blue-500">
+                <div class="flex flex-col md:flex-row md:justify-between md:items-start">
+                    <div>
+                        <h1 id="lesson-title" class="text-3xl font-extrabold text-gray-900 mb-2">Song Title</h1>
+                        <p id="lesson-artist" class="text-gray-500 text-lg">Artist • Genre</p>
+                    </div>
+                    <div class="mt-4 md:mt-0 flex flex-col items-start md:items-end">
+                        <div id="lesson-difficulty" class="flex items-center text-yellow-400 mb-2">
+                            <!-- Stars injected via JS -->
+                        </div>
+                        <span
+                            class="inline-flex items-center px-3 py-0.5 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
+                            CET-4/6
+                        </span>
+                    </div>
+                </div>
+                <hr class="my-4 border-gray-100">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                    <div class="flex items-start">
+                        <i class="fa-solid fa-bullseye text-red-500 mt-1 mr-2"></i>
+                        <div>
+                            <span class="font-semibold block text-gray-700">Core Exam Point:</span>
+                            <span id="lesson-point">Grammar Point</span>
+                        </div>
+                    </div>
+                    <div class="flex items-start">
+                        <i class="fa-solid fa-dumbbell text-green-500 mt-1 mr-2"></i>
+                        <div>
+                            <span class="font-semibold block text-gray-700">Practice Method:</span>
+                            <span id="lesson-method">Dictation</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Tabs -->
+            <div class="border-b border-gray-200 mb-6 sticky top-16 bg-[#f3f4f6] z-40 pt-2">
+                <nav class="-mb-px flex space-x-6 overflow-x-auto no-scrollbar pb-1">
+                    <button onclick="switchTab('objectives')" id="btn-objectives"
+                        class="tab-btn active border-b-2 border-blue-500 text-blue-600 font-medium text-sm py-4 px-1"><i
+                            class="fa-solid fa-list-check mr-2"></i>Overview</button>
+                    <button onclick="switchTab('lyrics')" id="btn-lyrics"
+                        class="tab-btn border-b-2 border-transparent text-gray-500 font-medium text-sm py-4 px-1 hover:text-gray-700"><i
+                            class="fa-solid fa-file-lines mr-2"></i>Lyrics</button>
+                    <button onclick="switchTab('vocab')" id="btn-vocab"
+                        class="tab-btn border-b-2 border-transparent text-gray-500 font-medium text-sm py-4 px-1 hover:text-gray-700"><i
+                            class="fa-solid fa-clone mr-2"></i>Flashcards</button>
+                    <button onclick="switchTab('phase1')" id="btn-phase1"
+                        class="tab-btn border-b-2 border-transparent text-gray-500 font-medium text-sm py-4 px-1 hover:text-gray-700"><i
+                            class="fa-solid fa-headphones mr-2"></i>Phase 1: Listening</button>
+                    <button onclick="switchTab('phase2')" id="btn-phase2"
+                        class="tab-btn border-b-2 border-transparent text-gray-500 font-medium text-sm py-4 px-1 hover:text-gray-700"><i
+                            class="fa-solid fa-diagram-project mr-2"></i>Phase 2: Syntax</button>
+                    <button onclick="switchTab('phase3')" id="btn-phase3"
+                        class="tab-btn border-b-2 border-transparent text-gray-500 font-medium text-sm py-4 px-1 hover:text-gray-700"><i
+                            class="fa-solid fa-spell-check mr-2"></i>Phase 3: Grammar</button>
+                    <button onclick="switchTab('homework')" id="btn-homework"
+                        class="tab-btn border-b-2 border-transparent text-gray-500 font-medium text-sm py-4 px-1 hover:text-gray-700"><i
+                            class="fa-solid fa-pencil mr-2"></i>Homework</button>
+                    <button onclick="switchTab('teacher')" id="btn-teacher"
+                        class="hidden tab-btn border-b-2 border-transparent text-yellow-600 font-medium text-sm py-4 px-1 hover:text-yellow-800"><i
+                            class="fa-solid fa-lightbulb mr-2"></i>Teacher's Notes</button>
+                </nav>
+            </div>
+
+            <!-- Tab Contents -->
+            <div id="tab-container">
+
+                <!-- Overview Tab -->
+                <div id="tab-objectives" class="tab-content active">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-6">
+                        <h3 class="font-bold text-lg mb-4">Lesson Focus</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="bg-blue-50 p-4 rounded-lg">
+                                <span class="text-xs font-bold text-blue-500 uppercase">Grammar / Structure</span>
+                                <p id="obj-grammar" class="text-lg font-bold text-gray-800 mt-1">Wait for load...</p>
+                                <p class="text-sm text-gray-600 mt-2">Essential for CET-4/6 Writing & Translation.</p>
+                            </div>
+                            <div class="bg-orange-50 p-4 rounded-lg">
+                                <span class="text-xs font-bold text-orange-500 uppercase">Skill Focus</span>
+                                <p id="obj-skill" class="text-lg font-bold text-gray-800 mt-1">Wait for load...</p>
+                                <p class="text-sm text-gray-600 mt-2">Recommended daily practice.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lyrics Tab -->
+                <div id="tab-lyrics" class="tab-content">
+                    <div
+                        class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col h-[75vh]">
+                        <!-- Sticky Video Player -->
+                        <div class="bg-black w-full flex-shrink-0 relative">
+                            <video id="lyrics-video" controls class="w-full max-h-[40vh] mx-auto">
+                                <source id="lyrics-video-source" src="" type="video/mp4">
+                                Your browser does not support the video element.
+                            </video>
+                        </div>
+
+                        <!-- Header -->
+                        <div class="bg-gray-50 px-6 py-3 border-b border-gray-200 flex-shrink-0">
+                            <h3 class="font-bold text-gray-800">Full Bilingual Lyrics</h3>
+                            <p class="text-xs text-gray-500">Read along to improve comprehension.</p>
+                        </div>
+
+                        <!-- Scrollable Lyrics Container -->
+                        <div id="lyrics-container" class="p-6 space-y-4 overflow-y-auto flex-grow bg-white">
+                            <!-- Lyrics injected via JS -->
+                            <p class="text-center text-gray-400">Loading lyrics...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Vocab Tab -->
+                <div id="tab-vocab" class="tab-content">
+                    <div id="vocab-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <!-- Cards injected via JS -->
+                    </div>
+                </div>
+
+                <!-- Phase 1: Listening (Updated with Media Toggle) -->
+                <div id="tab-phase1" class="tab-content">
+                    <div class="bg-white rounded-2xl shadow-sm overflow-hidden p-6">
+
+                        <!-- Media Mode Switcher -->
+                        <div class="flex justify-center space-x-4 mb-8">
+                            <button onclick="setMediaMode('audio')" id="mode-audio"
+                                class="px-5 py-2 rounded-full bg-blue-600 text-white font-semibold text-sm transition shadow-md hover:bg-blue-700">
+                                <i class="fa-solid fa-headphones mr-2"></i>Audio Only
+                            </button>
+                            <button onclick="setMediaMode('video')" id="mode-video"
+                                class="px-5 py-2 rounded-full bg-white text-gray-600 border border-gray-200 font-semibold text-sm transition hover:bg-gray-50">
+                                <i class="fa-solid fa-video mr-2"></i>Video Mode
+                            </button>
+                        </div>
+
+                        <!-- Audio Player Container -->
+                        <div id="audio-container"
+                            class="bg-gray-50 rounded-xl p-8 mb-8 border border-gray-100 flex flex-col items-center justify-center text-center animate-fade-in">
+                            <div
+                                class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mb-4 animate-pulse">
+                                <i class="fa-solid fa-music text-3xl text-blue-500"></i>
+                            </div>
+                            <h3 class="font-bold text-gray-800 mb-1">Audio Track</h3>
+                            <p class="text-xs text-gray-500 mb-4">File: <span id="media-filename">...</span></p>
+                            <audio id="main-audio" controls class="w-full max-w-md">
+                                <source id="audio-source" src="" type="video/mp4">
+                                Your browser does not support the audio element.
+                            </audio>
+                        </div>
+
+                        <!-- Video Player Container (Hidden by default) -->
+                        <div id="video-container" class="hidden mb-8 animate-fade-in">
+                            <div
+                                class="bg-black rounded-xl overflow-hidden shadow-lg aspect-video relative mx-auto max-w-3xl">
+                                <video id="main-video" controls class="w-full h-full">
+                                    <source id="video-source" src="" type="video/mp4">
+                                    Your browser does not support the video element.
+                                </video>
+                            </div>
+                            <p class="text-center text-xs text-gray-500 mt-3">Watch the official lyric video to verify
+                                your understanding.</p>
+                        </div>
+
+                        <h3 class="font-bold text-gray-800 mb-4">Cloze Test</h3>
+                        <div id="cloze-container"
+                            class="bg-blue-50 p-6 rounded-xl font-serif text-lg leading-loose text-gray-700">
+                            <!-- Cloze text injected via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Phase 2: Syntax -->
+                <div id="tab-phase2" class="tab-content">
+                    <div class="bg-white rounded-2xl shadow-sm p-6">
+                        <p class="text-gray-600 mb-4 italic" id="syntax-target">Target Sentence Analysis</p>
+                        <div id="syntax-blocks" class="flex flex-wrap gap-2 mb-6">
+                            <!-- SVO Blocks injected via JS -->
+                        </div>
+                        <p class="text-sm text-gray-500 italic mt-4" id="syntax-translation">Translation...</p>
+                    </div>
+                </div>
+
+                <!-- Phase 3: Grammar -->
+                <div id="tab-phase3" class="tab-content">
+                    <div class="bg-white rounded-2xl shadow-sm overflow-hidden mb-8">
+                        <div
+                            class="bg-gradient-to-r from-teal-600 to-teal-700 px-6 py-4 flex justify-between items-center">
+                            <h2 class="text-white font-bold text-lg">Phase 3: Grammar Focus</h2>
+                            <i class="fa-solid fa-spell-check text-teal-200 text-xl"></i>
+                        </div>
+                        <div class="p-6">
+                            <div class="mb-6">
+                                <h3 class="font-bold text-gray-900 text-lg mb-2">Rule: <span
+                                        id="grammar-rule-title">Grammar Point</span></h3>
+                                <p id="grammar-rule-desc"
+                                    class="text-gray-600 bg-gray-50 p-3 rounded border-l-4 border-teal-500">
+                                    Explanation...
+                                </p>
+                            </div>
+
+                            <div class="space-y-4">
+                                <div class="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+                                    <span class="text-xs font-semibold text-teal-600 uppercase">Example /
+                                        Practice</span>
+                                    <p id="grammar-practice-q" class="text-gray-800 mt-1 font-medium">Original...</p>
+                                    <p id="grammar-practice-a" class="text-gray-500 text-sm mt-1">Answer...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Homework -->
+                <div id="tab-homework" class="tab-content">
+                    <div class="bg-white rounded-xl shadow-sm p-6 border-t-4 border-orange-400">
+                        <h2 class="text-2xl font-bold text-gray-800 mb-4">Homework Assignments</h2>
+                        <ul class="space-y-4" id="homework-list">
+                            <!-- Injected -->
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Teacher Notes -->
+                <div id="tab-teacher" class="tab-content">
+                    <div class="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-6 relative">
+                        <div
+                            class="absolute -top-3 left-6 bg-yellow-400 text-yellow-900 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                            Teacher's Only</div>
+                        <h3 class="text-lg font-bold text-yellow-900 mb-4 mt-2">Teaching Tips</h3>
+                        <p class="text-yellow-800">Focus on the core exam point: <strong
+                                id="teacher-point">...</strong>.</p>
+                        <p class="text-yellow-800 mt-2">Ensure students practice the method: <strong
+                                id="teacher-method">...</strong>.</p>
+                        <div id="teacher-extra" class="mt-4 text-sm text-yellow-800 border-t border-yellow-200 pt-2">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Data & Logic -->
+    <script>
+        // --- 1. THE DATABASE (Updated based on CET Doc) ---
+        const songsData = [
+            {
+                "id": 1,
+                "title": "Yesterday Once More",
+                "artist": "The Carpenters",
+                "genre": "经典老歌",
+                "difficulty": 1,
+                "point": "一般过去时 (Simple Past) & 不规则动词",
+                "method": "听写/跟读",
+                "filename": "yesterday_once_more.mp4",
+                "overview": {
+                    "grammar": "辨析 Used to vs. Would (过去常做之事)",
+                    "skill": "慢速清晰的英语发音，适合初学者听写"
+                },
+                "vocab": [
+                    { "word": "Reminisce", "def": "v. 追忆", "note": "主题词" },
+                    { "word": "Memorize", "def": "v. 记住", "note": "" },
+                    { "word": "Melt", "def": "v. 融化/感动", "note": "" }
+                ],
+                "cloze": [
+                    { "text": "When they (1) __________ I'd sing along", "answer": "played" },
+                    { "text": "It (2) __________ me smile", "answer": "made" },
+                    { "text": "Those (3) __________ such happy times", "answer": "were" }
+                ],
+                "syntax": {
+                    "target": "When I was young I'd listen to the radio waiting for my favorite songs.",
+                    "blocks": [
+                        { "type": "S", "text": "I" },
+                        { "type": "V", "text": "would listen" },
+                        { "type": "Adv", "text": "When I was young" },
+                        { "type": "Mod", "text": "waiting for my favorite songs" }
+                    ],
+                    "translation": "年少时，我常守在收音机旁，等着听我最爱的歌。"
+                },
+                "grammar": {
+                    "rule": "Would + do 表过去习惯",
+                    "desc": "区别 Used to do (过去常做现在不做了) 与 Would do (过去反复发生的动作)。",
+                    "q": "翻译：以前我们每周末都会去图书馆。",
+                    "a": "We would go to the library every weekend."
+                },
+                "homework": [
+                    { "type": "Recite", "text": "背诵第一段 Verse。" },
+                    { "type": "Write", "text": "写出 5 个你小学时常做的事情，使用 'When I was young, I would...' 句型。" }
+                ],
+                "lyrics": [
+                    { "en": "When I was young I'd listen to the radio", "cn": "当我年轻时，我常听收音机" },
+                    { "en": "Waiting for my favorite songs", "cn": "等待我最心爱的歌曲" },
+                    { "en": "When they played I'd sing along", "cn": "当它们播放时，我会跟着唱" },
+                    { "en": "It made me smile", "cn": "这使我微笑" },
+                    { "en": "Those were such happy times and not so long ago", "cn": "那段快乐时光，其实并不遥远" },
+                    { "en": "How I wondered where they'd gone", "cn": "我是多么想知道它们去了哪儿" },
+                    { "en": "But they're back again just like a long lost friend", "cn": "但它们又回来了，像久违的老友" },
+                    { "en": "All the songs I love so well", "cn": "每一首我挚爱的歌" },
+                    { "en": "Every Shalala every Wo'wo still shines", "cn": "每一句 Shalala，每一句 Wo'wo 依然闪耀" },
+                    { "en": "Every Shing-a-ling-a-ling that they're starting to sing so fine", "cn": "每一句 Shing-a-ling-a-ling，他们唱得如此动听" },
+                    { "en": "When they get to the part where he's breaking her heart", "cn": "当唱到他伤了她的心那一段" },
+                    { "en": "It can really make me cry just like before", "cn": "它依然能让我泪流满面，像以前一样" },
+                    { "en": "It's yesterday once more", "cn": "仿佛昔日重来" }
+                ]
+            },
+            {
+                "id": 2,
+                "title": "Lemon Tree",
+                "artist": "Fool's Garden",
+                "genre": "经典流行",
+                "difficulty": 1,
+                "point": "现在进行时 (Present Continuous) & 状态描述",
+                "method": "语法巩固",
+                "filename": "lemon_tree.mp4",
+                "overview": {
+                    "grammar": "现在进行时表“当下的状态”或“抱怨的情绪”",
+                    "skill": "捕捉 Verb + -ing 的尾音，区分 sit/seat 等发音"
+                },
+                "vocab": [
+                    { "word": "Isolation", "def": "n. 隔离/孤立", "note": "" },
+                    { "word": "View", "def": "n. 视野/景色", "note": "" },
+                    { "word": "Miss", "def": "v. 错过/想念", "note": "" }
+                ],
+                "cloze": [
+                    { "text": "I'm (1) __________ here in a boring room", "answer": "sitting" },
+                    { "text": "I'm (2) __________ my time", "answer": "wasting" },
+                    { "text": "I'm (3) __________ around", "answer": "hanging" }
+                ],
+                "syntax": {
+                    "target": "All that I can see is just a yellow lemon tree.",
+                    "blocks": [
+                        { "type": "S", "text": "All (that I can see)" },
+                        { "type": "V", "text": "is" },
+                        { "type": "O", "text": "just a yellow lemon tree" }
+                    ],
+                    "translation": "我目光所及，仅是一棵柠檬树。"
+                },
+                "grammar": {
+                    "rule": "All that... (定语从句)",
+                    "desc": "当先行词是 All, Everything, Nothing 时，关系代词只能用 that。",
+                    "q": "翻译：我想告诉你的一切就是我爱你。",
+                    "a": "All (that) I want to tell you is that I love you."
+                },
+                "homework": [
+                    { "type": "Recite", "text": "背诵 Chorus 部分，注意语调的起伏。" },
+                    { "type": "Write", "text": "描写一个你正在观察的场景（例如在咖啡馆），至少使用 3 个现在进行时句子。" }
+                ],
+                "lyrics": [
+                    { "en": "I'm sitting here in a boring room", "cn": "我坐在这无聊的房间里" },
+                    { "en": "It's just another rainy Sunday afternoon", "cn": "这只是又一个下雨的周日午后" },
+                    { "en": "I'm wasting my time I got nothing to do", "cn": "我在虚度光阴，无所事事" },
+                    { "en": "I'm hanging around I'm waiting for you", "cn": "我四处徘徊，我在等你" },
+                    { "en": "But nothing ever happens and I wonder", "cn": "但什么也没发生，我感到纳闷" },
+                    { "en": "I'm driving around in my car", "cn": "我开着车四处兜风" },
+                    { "en": "I'm driving too fast I'm driving too far", "cn": "我开得太快，开得太远" },
+                    { "en": "I'd like to change my point of view", "cn": "我想换个心情" },
+                    { "en": "I feel so lonely I'm waiting for you", "cn": "我感到如此孤独，我在等你" },
+                    { "en": "But nothing ever happens and I wonder", "cn": "但什么也没发生，我感到纳闷" },
+                    { "en": "I wonder how I wonder why", "cn": "我想知道怎样，我想知道为什么" },
+                    { "en": "Yesterday you told me about the blue blue sky", "cn": "昨天你跟我提起那蓝蓝的天" },
+                    { "en": "And all that I can see is just a yellow lemon tree", "cn": "而我所能看见的全部，只有一棵黄色的柠檬树" }
+                ]
+            },
+            {
+                "id": 3,
+                "title": "My Love",
+                "artist": "Westlife",
+                "genre": "经典流行",
+                "difficulty": 1,
+                "point": "介词搭配 (Prepositions) & 连读",
+                "method": "听写/磨耳朵",
+                "filename": "my_love.mp4",
+                "overview": {
+                    "grammar": "宾语从句的引导词 where, why, how",
+                    "skill": "辅音+元音的连读 (e.g., dream of, think of)"
+                },
+                "vocab": [
+                    { "word": "Overseas", "def": "adj./adv. 海外", "note": "" },
+                    { "word": "Pray", "def": "v. 祈祷", "note": "" },
+                    { "word": "Reach", "def": "v. 伸手去够/到达", "note": "" }
+                ],
+                "cloze": [
+                    { "text": "A hole (1) __________ my heart", "answer": "inside" },
+                    { "text": "I'm all (2) __________", "answer": "alone" },
+                    { "text": "(3) __________ seas and coast to coast", "answer": "Over" }
+                ],
+                "syntax": {
+                    "target": "I wonder where they are, the days we had, the songs we sang together.",
+                    "blocks": [
+                        { "type": "S", "text": "I" },
+                        { "type": "V", "text": "wonder" },
+                        { "type": "O", "text": "where they are" },
+                        { "type": "Appositive", "text": "the days, the songs" }
+                    ],
+                    "translation": "我不禁纳闷，那些我们共度的时光、共唱的歌曲，如今都在何方？"
+                },
+                "grammar": {
+                    "rule": "宾语从句的陈述语序",
+                    "desc": "错误：I wonder where are they. 正确：I wonder where they are.",
+                    "q": "改错：Can you tell me what is your name?",
+                    "a": "Can you tell me what your name is?"
+                },
+                "homework": [
+                    { "type": "Recite", "text": "演唱并背诵 Chorus。" },
+                    { "type": "Write", "text": "写一段“思念”主题文字，使用 wonder 引导的排比句。" }
+                ],
+                "lyrics": [
+                    { "en": "An empty street, an empty house", "cn": "空荡的街道，空荡的房子" },
+                    { "en": "A hole inside my heart", "cn": "我内心的一个空洞" },
+                    { "en": "I'm all alone, the rooms are getting smaller", "cn": "我孤身一人，房间倍显压抑" },
+                    { "en": "I wonder how, I wonder why", "cn": "我想知道怎样，我想知道为何" },
+                    { "en": "I wonder where they are", "cn": "我想知道它们都在哪里" },
+                    { "en": "The days we had, the songs we sang together", "cn": "我们拥有的日子，我们合唱的歌" },
+                    { "en": "And oh my love", "cn": "哦，我的爱人" },
+                    { "en": "I'm holding on forever", "cn": "我将永远坚持" },
+                    { "en": "Reaching for the love that seems so far", "cn": "伸出双手去触碰那看似遥不可及的爱" },
+                    { "en": "So I say a little prayer", "cn": "所以我低声祈祷" },
+                    { "en": "And hope my dreams will take me there", "cn": "希望梦能带我去那里" },
+                    { "en": "Where the skies are blue to see you once again, my love", "cn": "那里天空蔚蓝，能再见你一面，我的爱人" },
+                    { "en": "Over seas and coast to coast", "cn": "越过重洋，寻遍海角天涯" },
+                    { "en": "To find a place I love the most", "cn": "去选那个我最爱的地方" },
+                    { "en": "Where the fields are green to see you once again", "cn": "那里绿草如茵，能再见你一面" }
+                ]
+            },
+            {
+                "id": 4,
+                "title": "Count on Me",
+                "artist": "Bruno Mars",
+                "genre": "现代轻快",
+                "difficulty": 1,
+                "point": "第一条件句 (If...will) & 友谊话题",
+                "method": "语法/听力",
+                "filename": "count_on_me.mp4",
+                "overview": {
+                    "grammar": "掌握 '主将从现' (Main: Future / If: Present) 的逻辑",
+                    "skill": "连读技巧，特别是 find yourself (d-y), count on (t-o)"
+                },
+                "vocab": [
+                    { "word": "Stuck", "def": "adj. 被卡住/困住", "note": "stuck in traffic" },
+                    { "word": "Toss", "def": "v. 翻来覆去", "note": "toss and turn" },
+                    { "word": "Guide", "def": "v. 指引", "note": "" }
+                ],
+                "cloze": [
+                    { "text": "You can (1) __________ on me like 1, 2, 3", "answer": "count" },
+                    { "text": "I'll be (2) __________", "answer": "there" },
+                    { "text": "Cause that's what friends are (3) __________ to do", "answer": "supposed" }
+                ],
+                "syntax": {
+                    "target": "If you ever find yourself stuck in the middle of the sea, I'll sail the world to find you.",
+                    "blocks": [
+                        { "type": "Adv Clause", "text": "If you find yourself stuck" },
+                        { "type": "S", "text": "I" },
+                        { "type": "V", "text": "'ll sail" },
+                        { "type": "O", "text": "the world" },
+                        { "type": "Mod", "text": "to find you" }
+                    ],
+                    "translation": "若你身陷汪洋，我将远渡重洋寻你。"
+                },
+                "grammar": {
+                    "rule": "第一条件句 (Real Conditional)",
+                    "desc": "If + Present Simple, ... Will + Verb. 表示将来很可能发生的情况。",
+                    "q": "翻译：如果明天下雨，我们就呆在家里。",
+                    "a": "If it rains tomorrow, we will stay at home."
+                },
+                "homework": [
+                    { "type": "Recite", "text": "背诵 Chorus。" },
+                    { "type": "Write", "text": "给朋友写两句话，使用 'If you ever..., I will...' 句型。" }
+                ],
+                "lyrics": [
+                    { "en": "If you ever find yourself stuck in the middle of the sea", "cn": "如果你发现自己被困在大海中央" },
+                    { "en": "I'll sail the world to find you", "cn": "我会航行全世界去寻找你" },
+                    { "en": "If you ever find yourself lost in the dark and you can't see", "cn": "如果你发现自己迷失在黑暗中看不清方向" },
+                    { "en": "I'll be the light to guide you", "cn": "我会成为指引你的光" },
+                    { "en": "Find out what we're made of", "cn": "发现我们的本质" },
+                    { "en": "When we are called to help our friends in need", "cn": "当我们被召唤去帮助有需要的朋友时" },
+                    { "en": "You can count on me like 1, 2, 3", "cn": "你可以依靠我，像数 123 一样简单" },
+                    { "en": "I'll be there", "cn": "我会在那里" },
+                    { "en": "And I know when I need it I can count on you like 4, 3, 2", "cn": "我知道当我需要时，我可以依靠你" },
+                    { "en": "You'll be there", "cn": "你会在那里" },
+                    { "en": "Cause that's what friends are supposed to do", "cn": "因为那是朋友应该做的" }
+                ]
+            },
+            {
+                "id": 5,
+                "title": "Let It Be",
+                "artist": "The Beatles",
+                "genre": "殿堂经典",
+                "difficulty": 1,
+                "point": "祈使句 & 被动语态",
+                "method": "朗读背诵",
+                "filename": "let_it_be.mp4",
+                "overview": {
+                    "grammar": "There be 句型的将来时态；分词作后置定语",
+                    "skill": "极慢速清晰发音，适合做逐词听写"
+                },
+                "vocab": [
+                    { "word": "Wisdom", "def": "n. 智慧", "note": "" },
+                    { "word": "Trouble", "def": "n. 麻烦", "note": "times of trouble" },
+                    { "word": "Parted", "def": "adj. 分离的", "note": "" }
+                ],
+                "cloze": [
+                    { "text": "Speaking words of (1) __________", "answer": "wisdom" },
+                    { "text": "Let it (2) __________", "answer": "be" },
+                    { "text": "There will be an (3) __________", "answer": "answer" }
+                ],
+                "syntax": {
+                    "target": "And when the broken hearted people living in the world agree, there will be an answer.",
+                    "blocks": [
+                        { "type": "Adv Clause", "text": "when the people agree" },
+                        { "type": "Mod", "text": "living in the world (定语)" },
+                        { "type": "Main", "text": "there will be an answer" }
+                    ],
+                    "translation": "当这世上所有心碎之人达成共识，答案便会出现。"
+                },
+                "grammar": {
+                    "rule": "分词作后置定语",
+                    "desc": "People living in the world = People who live in the world. 主动用 -ing，被动用 -ed。",
+                    "q": "合并：The girl is my sister. The girl is standing there.",
+                    "a": "The girl standing there is my sister."
+                },
+                "homework": [
+                    { "type": "Recite", "text": "背诵第一段 Verse。" },
+                    { "type": "Write", "text": "用英语写出你的 'Words of wisdom'。" }
+                ],
+                "lyrics": [
+                    { "en": "When I find myself in times of trouble", "cn": "当我身处困境之中" },
+                    { "en": "Mother Mary comes to me", "cn": "圣母玛利亚来到我身边" },
+                    { "en": "Speaking words of wisdom, let it be", "cn": "说着智慧之语，顺其自然" },
+                    { "en": "And in my hour of darkness", "cn": "在我黑暗的时刻" },
+                    { "en": "She is standing right in front of me", "cn": "她就站在我面前" },
+                    { "en": "Speaking words of wisdom, let it be", "cn": "说着智慧之语，顺其自然" },
+                    { "en": "Let it be, let it be, let it be, let it be", "cn": "顺其自然吧，顺其自然" },
+                    { "en": "Whisper words of wisdom, let it be", "cn": "轻声说着智慧之语，顺其自然" },
+                    { "en": "And when the broken hearted people living in the world agree", "cn": "当这世上所有心碎之人达成共识" },
+                    { "en": "There will be an answer, let it be", "cn": "终将会有答案，顺其自然" }
+                ]
+            },
+            {
+                "id": 6,
+                "title": "Take Me Home, Country Roads",
+                "artist": "John Denver",
+                "genre": "乡村经典",
+                "difficulty": 1,
+                "point": "地点方位词 & 定语从句省略",
+                "method": "纠正发音",
+                "filename": "take_me_home_country_roads.mp4",
+                "overview": {
+                    "grammar": "形容词比较级 (Comparatives) 的并列使用",
+                    "skill": "乡村音乐R音，连读 older than, younger than"
+                },
+                "vocab": [
+                    { "word": "Breeze", "def": "n. 微风", "note": "" },
+                    { "word": "Miner", "def": "n. 矿工", "note": "" },
+                    { "word": "Belong", "def": "v. 属于", "note": "belong to" }
+                ],
+                "cloze": [
+                    { "text": "Life is old there, (1) __________ than the trees", "answer": "older" },
+                    { "text": "(2) __________ than the mountains", "answer": "Younger" },
+                    { "text": "To the place I (3) __________", "answer": "belong" }
+                ],
+                "syntax": {
+                    "target": "Life is old there, older than the trees, younger than the mountains, growin' like a breeze.",
+                    "blocks": [
+                        { "type": "S", "text": "Life" },
+                        { "type": "V", "text": "is" },
+                        { "type": "Adj", "text": "old" },
+                        { "type": "Mod", "text": "older than..., younger than... (同位修饰)" },
+                        { "type": "Participle", "text": "growin' like a breeze" }
+                    ],
+                    "translation": "这里的生命古老，老于树木，却又比起群山年轻，像微风一样自由生长。"
+                },
+                "grammar": {
+                    "rule": "定语从句的关系词省略",
+                    "desc": "The place I belong = The place (where) I belong (to).",
+                    "q": "翻译：这就是我出生的房子。",
+                    "a": "This is the house (where) I was born."
+                },
+                "homework": [
+                    { "type": "Recite", "text": "演唱 Chorus，注意情感爆发。" },
+                    { "type": "Write", "text": "模仿 'Older than..., younger than...' 写一句描述家乡的句子。" }
+                ],
+                "lyrics": [
+                    { "en": "Almost heaven, West Virginia", "cn": "宛如天堂，西弗吉尼亚" },
+                    { "en": "Blue Ridge Mountains, Shenandoah River", "cn": "蓝岭山脉，谢南多厄河" },
+                    { "en": "Life is old there, older than the trees", "cn": "那里的生命古老，比树木更久远" },
+                    { "en": "Younger than the mountains, growin' like a breeze", "cn": "比群山更年轻，像风一样生长" },
+                    { "en": "Country roads, take me home", "cn": "乡村路，带我回家" },
+                    { "en": "To the place I belong", "cn": "去往我归属之地" },
+                    { "en": "West Virginia, mountain mama", "cn": "西弗吉尼亚，大山母亲" },
+                    { "en": "Take me home, country roads", "cn": "带我回家，乡村路" },
+                    { "en": "I hear her voice in the mornin' hour she calls me", "cn": "清晨我听到她的呼唤" },
+                    { "en": "The radio reminds me of my home far away", "cn": "收音机勾起我对远方家乡的回忆" }
+                ]
+            },
+            {
+                "id": 7,
+                "title": "A Whole New World",
+                "artist": "Aladdin OST",
+                "genre": "经典原声",
+                "difficulty": 1,
+                "point": "形容词排比 & 感官描写",
+                "method": "词汇积累",
+                "filename": "a_whole_new_world.mp4",
+                "overview": {
+                    "grammar": "疑问句中的插入语结构",
+                    "skill": "两人对唱的声部切换，清晰的元音发音"
+                },
+                "vocab": [
+                    { "word": "Shimmering", "def": "adj. 微微发亮的", "note": "写作好词" },
+                    { "word": "Splendid", "def": "adj. 极好的/壮丽的", "note": "" },
+                    { "word": "Horizon", "def": "n. 地平线", "note": "" }
+                ],
+                "cloze": [
+                    { "text": "Shining, (1) __________, splendid", "answer": "shimmering" },
+                    { "text": "Take you (2) __________ by (2) __________", "answer": "wonder" },
+                    { "text": "A new fantastic (3) __________ of view", "answer": "point" }
+                ],
+                "syntax": {
+                    "target": "Tell me, princess, now when did you last let your heart decide?",
+                    "blocks": [
+                        { "type": "V", "text": "Tell (me)" },
+                        { "type": "O Clause", "text": "when did you last let your heart decide?" },
+                        { "type": "Sub-S", "text": "You" },
+                        { "type": "Sub-V", "text": "did let" },
+                        { "type": "Sub-O", "text": "your heart decide" }
+                    ],
+                    "translation": "告诉我，公主，你上一次听从内心决定是在何时？"
+                },
+                "grammar": {
+                    "rule": "感官形容词的叠加 (Rule of Three)",
+                    "desc": "连续使用三个形容词能增强节奏感。",
+                    "q": "扩写：The lake is beautiful.",
+                    "a": "The lake is calm, clear, and breathtaking."
+                },
+                "homework": [
+                    { "type": "Recite", "text": "背诵第一段，掌握形容词发音。" },
+                    { "type": "Write", "text": "用三个形容词描述你的大学校园。" }
+                ],
+                "lyrics": [
+                    { "en": "I can show you the world", "cn": "我能带你看世界" },
+                    { "en": "Shining, shimmering, splendid", "cn": "闪亮、微光粼粼、壮丽非凡" },
+                    { "en": "Tell me, princess, now when did you last let your heart decide?", "cn": "告诉我，公主，你上一次随心而动是什么时候？" },
+                    { "en": "I can open your eyes", "cn": "我能让你大开眼界" },
+                    { "en": "Take you wonder by wonder", "cn": "带你看遍奇迹" },
+                    { "en": "Over, sideways and under on a magic carpet ride", "cn": "乘着魔毯飞过、侧身翻转、俯冲而下" },
+                    { "en": "A whole new world", "cn": "一个崭新的世界" },
+                    { "en": "A new fantastic point of view", "cn": "一个全新奇妙的视角" },
+                    { "en": "No one to tell us no", "cn": "没人能对我们说不" },
+                    { "en": "Or where to go", "cn": "或者告诉我们去哪" },
+                    { "en": "Or say we're only dreaming", "cn": "或者说我们只是在做梦" }
+                ]
+            },
+            {
+                "id": 8,
+                "title": "If I Were A Boy",
+                "artist": "Beyoncé",
+                "genre": "现代流行",
+                "difficulty": 2,
+                "point": "虚拟语气 (If I were...)",
+                "method": "语法专项",
+                "filename": "if_i_were_a_boy.mp4",
+                "overview": {
+                    "grammar": "虚拟语气 (Subjunctive Mood - Second Conditional)",
+                    "skill": "连读技巧 (kick it, turn off)"
+                },
+                "vocab": [
+                    { "word": "Confront", "def": "v. 对质/面对", "note": "" },
+                    { "word": "Faithful", "def": "adj. 忠诚的", "note": "" },
+                    { "word": "Forgive", "def": "v. 原谅", "note": "" }
+                ],
+                "cloze": [
+                    { "text": "If I (1) __________ a boy", "answer": "were" },
+                    { "text": "I'd (2) __________ out of bed in the morning", "answer": "roll" },
+                    { "text": "And (3) __________ on what I wanted", "answer": "throw" }
+                ],
+                "syntax": {
+                    "target": "If I were a boy, I think I could understand how it feels to love a girl.",
+                    "blocks": [
+                        { "type": "Adv Clause", "text": "If I were a boy (虚拟)" },
+                        { "type": "S", "text": "I" },
+                        { "type": "V", "text": "think" },
+                        { "type": "O Clause", "text": "I could understand how it feels..." }
+                    ],
+                    "translation": "如果我是个男孩，我想我就能明白爱一个女孩是怎样的感觉。"
+                },
+                "grammar": {
+                    "rule": "虚拟语气 (Second Conditional)",
+                    "desc": "If + Subject + were (be动词), ... Subject + Would + Verb.",
+                    "q": "翻译：如果我是你，我就不会接受那份工作。",
+                    "a": "If I were you, I would not take that job."
+                },
+                "homework": [
+                    { "type": "Recite", "text": "背诵第一段 Verse。" },
+                    { "type": "Write", "text": "写一段话：'If I were the president of the university, I would...'" }
+                ],
+                "lyrics": [
+                    { "en": "If I were a boy", "cn": "如果我是个男孩" },
+                    { "en": "Even just for a day", "cn": "哪怕只有一天" },
+                    { "en": "I'd roll out of bed in the morning", "cn": "早上我会翻身下床" },
+                    { "en": "And throw on what I wanted then go", "cn": "随便套上衣服就走" },
+                    { "en": "Drink beer with the guys", "cn": "和哥们儿喝啤酒" },
+                    { "en": "And chase after girls", "cn": "去追女孩" },
+                    { "en": "I'd kick it with who I wanted", "cn": "想跟谁玩就跟谁玩" },
+                    { "en": "And I'd never get confronted for it", "cn": "且绝不会因此被质问" },
+                    { "en": "Cause they'd stick up for me", "cn": "因为他们会挺我" },
+                    { "en": "If I were a boy", "cn": "如果我是个男孩" },
+                    { "en": "I think I could understand", "cn": "我想我就能明白" },
+                    { "en": "How it feels to love a girl", "cn": "爱一个女孩是怎样的感觉" },
+                    { "en": "I swear I'd be a better man", "cn": "我发誓我会做一个更好的男人" }
+                ]
+            },
+            {
+                "id": 9,
+                "title": "Someone Like You",
+                "artist": "Adele",
+                "genre": "现代流行",
+                "difficulty": 2,
+                "point": "英式发音 & 生活化口语短语",
+                "method": "适应英音",
+                "filename": "someone_like_you.mp4",
+                "overview": {
+                    "grammar": "宾语从句的引导词省略；过去分词作定语",
+                    "skill": "适应英式发音（不卷舌的 R），以及吞音"
+                },
+                "vocab": [
+                    { "word": "Settle down", "def": "v. 安定下来", "note": "phrasal verb" },
+                    { "word": "Out of the blue", "def": "idiom. 突然", "note": "高频短语" },
+                    { "word": "Uninvited", "def": "adj. 未被邀请的", "note": "" }
+                ],
+                "cloze": [
+                    { "text": "I heard that you're (1) __________ down", "answer": "settled" },
+                    { "text": "That you found a girl and you're (2) __________ now", "answer": "married" },
+                    { "text": "I hate to turn up out of the (3) __________", "answer": "blue" }
+                ],
+                "syntax": {
+                    "target": "I hate to turn up out of the blue uninvited but I couldn't stay away.",
+                    "blocks": [
+                        { "type": "S", "text": "I" },
+                        { "type": "V", "text": "hate" },
+                        { "type": "O", "text": "to turn up (不定式)" },
+                        { "type": "Adv", "text": "out of the blue" },
+                        { "type": "Compl", "text": "uninvited (伴随)" }
+                    ],
+                    "translation": "我讨厌这样出乎意料地不请自来，但我无法控制自己不来。"
+                },
+                "grammar": {
+                    "rule": "习语 'Out of the blue'",
+                    "desc": "意为 unexpectedly (突然/出乎意料)。",
+                    "q": "造句：他突然给我打了个电话。",
+                    "a": "He called me out of the blue."
+                },
+                "homework": [
+                    { "type": "Recite", "text": "模仿 Adele 的口音背诵 Chorus。" },
+                    { "type": "Write", "text": "描述一个你生活中的 'Out of the blue' 时刻。" }
+                ],
+                "lyrics": [
+                    { "en": "I heard that you're settled down", "cn": "我听说你已安定下来" },
+                    { "en": "That you found a girl and you're married now", "cn": "听说你找了个女孩，已经结婚" },
+                    { "en": "I heard that your dreams came true", "cn": "我听说你梦想成真" },
+                    { "en": "Guess she gave you things I didn't give to you", "cn": "猜想她给了你那些我没能给的" },
+                    { "en": "Old friend, why are you so shy?", "cn": "老朋友，你为何如此害羞？" },
+                    { "en": "Ain't like you to hold back or hide from the light", "cn": "这可不像你，遮遮掩掩，躲避光芒" },
+                    { "en": "I hate to turn up out of the blue uninvited", "cn": "我讨厌这样不请自来，唐突出现" },
+                    { "en": "But I couldn't stay away, I couldn't fight it", "cn": "但我无法远离，无法抗拒" },
+                    { "en": "I had hoped you'd see my face", "cn": "我曾希望你能看见我的脸" },
+                    { "en": "And that you'd be reminded that for me it isn't over", "cn": "希望你会想起，对我而言一切尚未结束" },
+                    { "en": "Never mind, I'll find someone like you", "cn": "没关系，我会找到一个像你的人" },
+                    { "en": "I wish nothing but the best for you too", "cn": "我也只愿把最好的祝福送给你" }
+                ]
+            },
+            {
+                "id": 10,
+                "title": "Thinking Out Loud",
+                "artist": "Ed Sheeran",
+                "genre": "现代流行",
+                "difficulty": 2,
+                "point": "意象描写 & 慢速连读",
+                "method": "听写/跟读",
+                "filename": "thinking_out_loud.mp4",
+                "overview": {
+                    "grammar": "时间状语从句与 Used to 的用法",
+                    "skill": "听辨辅音连读 (hand in hand)，适应英式咬字"
+                },
+                "vocab": [
+                    { "word": "Evergreen", "def": "adj. 常青的", "note": "隐喻" },
+                    { "word": "Crowd", "def": "n. 人群", "note": "" },
+                    { "word": "Mysterious", "def": "adj. 神秘的", "note": "" }
+                ],
+                "cloze": [
+                    { "text": "Like they (1) __________ to before", "answer": "used" },
+                    { "text": "Sweep you (2) __________ of your feet", "answer": "off" },
+                    { "text": "Kiss me under the (3) __________ of a thousand stars", "answer": "light" }
+                ],
+                "syntax": {
+                    "target": "And, darling, I will be loving you 'til we're 70.",
+                    "blocks": [
+                        { "type": "S", "text": "I" },
+                        { "type": "V", "text": "will be loving (将来进行时)" },
+                        { "type": "O", "text": "you" },
+                        { "type": "Adv Clause", "text": "'til we're 70" }
+                    ],
+                    "translation": "亲爱的，我将爱你至地老天荒（直到我们要70岁）。"
+                },
+                "grammar": {
+                    "rule": "Used to vs. Be used to",
+                    "desc": "Used to do (过去常常) vs. Be used to doing (习惯于)。",
+                    "q": "选择题：I am used to _____ up early. (A. get / B. getting)",
+                    "a": "B"
+                },
+                "homework": [
+                    { "type": "Recite", "text": "背诵 Chorus 中的意象描写。" },
+                    { "type": "Write", "text": "模仿 'When your legs don't work like they used to...' 写一句描述时光流逝的句子。" }
+                ],
+                "lyrics": [
+                    { "en": "When your legs don't work like they used to before", "cn": "当你的双腿不再像以前那样灵便" },
+                    { "en": "And I can't sweep you off of your feet", "cn": "我再也无法将你抱起" },
+                    { "en": "Will your mouth still remember the taste of my love", "cn": "你的嘴唇是否仍记得我爱的味道" },
+                    { "en": "Will your eyes still smile from your cheeks", "cn": "你的眼睛是否仍会笑意盈盈" },
+                    { "en": "And darling I will be loving you 'til we're 70", "cn": "亲爱的，我将爱你直到我们70岁" },
+                    { "en": "And baby my heart could still fall as hard at 23", "cn": "宝贝，我的心仍会像23岁时那样为你深陷" },
+                    { "en": "So honey now", "cn": "亲爱的，此刻" },
+                    { "en": "Take me into your loving arms", "cn": "将我拥入你充满爱意的怀中" },
+                    { "en": "Kiss me under the light of a thousand stars", "cn": "在千万星辰的光辉下吻我" },
+                    { "en": "Place your head on my beating heart", "cn": "将头以此在我跳动的心口" },
+                    { "en": "I'm thinking out loud", "cn": "我正在袒露心声" },
+                    { "en": "That maybe we found love right where we are", "cn": "也许我们就在此处找到了爱" }
+                ]
+            },
+            {
+                "id": 11,
+                "title": "Heal The World",
+                "artist": "Michael Jackson",
+                "genre": "经典公益",
+                "difficulty": 2,
+                "point": "社会/环保类大词 & 作文素材",
+                "method": "作文素材",
+                "filename": "heal_the_world.mp4",
+                "overview": {
+                    "grammar": "Make + Object + Object Complement (使役动词)",
+                    "skill": "听辨长难单词 (generation, conceived)"
+                },
+                "vocab": [
+                    { "word": "Sorrow", "def": "n. 悲伤", "note": "" },
+                    { "word": "Destroy", "def": "v. 破坏", "note": "" },
+                    { "word": "Generation", "def": "n. 一代人", "note": "" }
+                ],
+                "cloze": [
+                    { "text": "There's no hurt or (1) __________", "answer": "sorrow" },
+                    { "text": "For you and for me and the entire (2) __________ race", "answer": "human" },
+                    { "text": "There are people (3) __________", "answer": "dying" }
+                ],
+                "syntax": {
+                    "target": "There are people dying, if you care enough for the living, make a better place for you and for me.",
+                    "blocks": [
+                        { "type": "Clause 1", "text": "There are people dying" },
+                        { "type": "Adv Clause", "text": "If you care enough for the living" },
+                        { "type": "Main (Imp)", "text": "make a better place" }
+                    ],
+                    "translation": "死亡每天都在发生，若你对生者尚存怜悯，就为你我创造一个更美好的世界吧。"
+                },
+                "grammar": {
+                    "rule": "'The + Adjective' 表示一类人",
+                    "desc": "The living = Living people. 作主语时谓语用复数。",
+                    "q": "改错：The old needs our help.",
+                    "a": "The old need our help."
+                },
+                "homework": [
+                    { "type": "Recite", "text": "背诵 Chorus，作为环保类作文结尾。" },
+                    { "type": "Write", "text": "话题 'Environmental Protection'，使用 'Make the earth a better place'。" }
+                ],
+                "lyrics": [
+                    { "en": "There's a place in your heart", "cn": "在你心中有一个地方" },
+                    { "en": "And I know that it is love", "cn": "我知道那就是爱" },
+                    { "en": "And this place could be much brighter than tomorrow", "cn": "这个地方比明天更耀眼" },
+                    { "en": "And if you really try", "cn": "如果你真心尝试" },
+                    { "en": "You'll find there's no need to cry", "cn": "你会发现无需哭泣" },
+                    { "en": "In this place you'll feel", "cn": "在这里你会感觉" },
+                    { "en": "There's no hurt or sorrow", "cn": "没有伤痛与悲伤" },
+                    { "en": "Heal the world", "cn": "治愈这世界" },
+                    { "en": "Make it a better place", "cn": "让它变得更好" },
+                    { "en": "For you and for me and the entire human race", "cn": "为了你我，为了全人类" },
+                    { "en": "There are people dying", "cn": "不断有人死去" },
+                    { "en": "If you care enough for the living", "cn": "如果你足够关怀生者" },
+                    { "en": "Make a better place for you and for me", "cn": "为你我创造一个更美好的世界" }
+                ]
+            },
+            {
+                "id": 12,
+                "title": "You Raise Me Up",
+                "artist": "Westlife",
+                "genre": "经典励志",
+                "difficulty": 2,
+                "point": "非谓语动词 & 情绪描写",
+                "method": "作文仿写",
+                "filename": "you_raise_me_up.mp4",
+                "overview": {
+                    "grammar": "So (that)... 引导的结果/目的状语从句",
+                    "skill": "练习“句子重音” (Sentence Stress)"
+                },
+                "vocab": [
+                    { "word": "Weary", "def": "adj. 疲惫的", "note": "高级词汇" },
+                    { "word": "Burden", "def": "v./n. 负担", "note": "" },
+                    { "word": "Eternity", "def": "n. 永恒", "note": "" }
+                ],
+                "cloze": [
+                    { "text": "Oh my soul, so (1) __________", "answer": "weary" },
+                    { "text": "Wait here in the (2) __________", "answer": "silence" },
+                    { "text": "I can stand on (3) __________", "answer": "mountains" }
+                ],
+                "syntax": {
+                    "target": "You raise me up, so I can stand on mountains.",
+                    "blocks": [
+                        { "type": "S", "text": "You" },
+                        { "type": "V", "text": "raise me up" },
+                        { "type": "Result", "text": "so (that) I can stand on mountains" }
+                    ],
+                    "translation": "你鼓舞了我，所以我能屹立于群山之巅。"
+                },
+                "grammar": {
+                    "rule": "情绪形容词 (Weary vs. Tired)",
+                    "desc": "Weary: 极度疲劳/厌倦。比 Tired 更高级。",
+                    "q": "翻译：长途旅行后，游客们感到非常疲惫。",
+                    "a": "After the long journey, the tourists felt weary."
+                },
+                "homework": [
+                    { "type": "Recite", "text": "背诵 Chorus。" },
+                    { "type": "Write", "text": "写一封感谢信，借用 'You raise me up so I can...' 句型。" }
+                ],
+                "lyrics": [
+                    { "en": "When I am down and, oh my soul, so weary", "cn": "当我失落，灵魂如此疲惫" },
+                    { "en": "When troubles come and my heart burdened be", "cn": "当麻烦接踵而至，内心重担难负" },
+                    { "en": "Then, I am still and wait here in the silence", "cn": "我静静伫立，在沉默中等待" },
+                    { "en": "Until you come and sit awhile with me", "cn": "直到你来，陪我小坐片刻" },
+                    { "en": "You raise me up, so I can stand on mountains", "cn": "你鼓舞了我，故我能立于群山之巅" },
+                    { "en": "You raise me up, to walk on stormy seas", "cn": "你鼓舞了我，故能行于风浪之上" },
+                    { "en": "I am strong, when I am on your shoulders", "cn": "倚靠在你肩头，我是如此坚强" },
+                    { "en": "You raise me up, to more than I can be", "cn": "你鼓舞了我，让我超越了极限" }
+                ]
+            },
+            {
+                "id": 13,
+                "title": "Love Story",
+                "artist": "Taylor Swift",
+                "genre": "经典乡村",
+                "difficulty": 2,
+                "point": "倒叙手法 (Flashback) & 叙事性动词短语",
+                "method": "叙事练习",
+                "filename": "love_story.mp4",
+                "overview": {
+                    "grammar": "倒叙结构中的时态切换；半倒装句",
+                    "skill": "听辨过去时态尾音 (-ed) 和叙事流"
+                },
+                "vocab": [
+                    { "word": "Flashback", "def": "n. 倒叙/闪回", "note": "文学术语" },
+                    { "word": "Sneak out", "def": "v. 溜出去", "note": "" },
+                    { "word": "Gown", "def": "n. 礼服", "note": "" }
+                ],
+                "cloze": [
+                    { "text": "I close my eyes and the (1) __________ starts", "answer": "flashback" },
+                    { "text": "Make your (2) __________ through the crowd", "answer": "way" },
+                    { "text": "(3) __________ did I know", "answer": "Little" }
+                ],
+                "syntax": {
+                    "target": "Little did I know that you were Romeo.",
+                    "blocks": [
+                        { "type": "Inv Adv", "text": "Little" },
+                        { "type": "Aux", "text": "did" },
+                        { "type": "S", "text": "I" },
+                        { "type": "V", "text": "know" },
+                        { "type": "O Clause", "text": "that you were Romeo" }
+                    ],
+                    "translation": "那时我殊不知你就是罗密欧。"
+                },
+                "grammar": {
+                    "rule": "否定副词开头的半倒装",
+                    "desc": "Little/Never/Seldom 置于句首时，句子提助动词。",
+                    "q": "改写：I never dreamed of seeing you here.",
+                    "a": "Never did I dream of seeing you here."
+                },
+                "homework": [
+                    { "type": "Recite", "text": "背诵 'Little did I know' 这一段。" },
+                    { "type": "Write", "text": "描写一次意外的相遇，使用倒叙手法开头。" }
+                ],
+                "lyrics": [
+                    { "en": "We were both young when I first saw you", "cn": "第一次见你时我们都很年轻" },
+                    { "en": "I close my eyes and the flashback starts", "cn": "我闭上眼，回忆开始倒带" },
+                    { "en": "I'm standing there on a balcony in summer air", "cn": "我正站在夏日微风的阳台上" },
+                    { "en": "See the lights, see the party, the ball gowns", "cn": "看灯光，看舞会，看礼服" },
+                    { "en": "See you make your way through the crowd", "cn": "看见你穿过人群" },
+                    { "en": "And say hello", "cn": "跟我打招呼" },
+                    { "en": "Little did I know", "cn": "那时我一点也不知道" },
+                    { "en": "That you were Romeo, you were throwing pebbles", "cn": "你就是罗密欧，你在投掷石子传情" },
+                    { "en": "And my daddy said, \"Stay away from Juliet\"", "cn": "我父亲厉声喝止：“离朱丽叶远点”" },
+                    { "en": "And I was crying on the staircase", "cn": "我蜷缩在楼梯上哭泣" },
+                    { "en": "Begging you, \"Please don't go\"", "cn": "乞求着你，“请不要走”" },
+                    { "en": "Romeo, take me somewhere we can be alone", "cn": "罗密欧，带我去一个我们能独处的地方" },
+                    { "en": "I'll be waiting; all that's left to do is run", "cn": "我会一直等待，我们唯一能做的就是逃离" },
+                    { "en": "You'll be the prince and I'll be the princess", "cn": "你会是王子，而我会是公主" },
+                    { "en": "It's a love story, baby, just say, \"Yes\"", "cn": "这就是个爱情故事，宝贝，只要说“我愿意”" }
+                ]
+            },
+            {
+                "id": 14,
+                "title": "The Climb",
+                "artist": "Miley Cyrus",
+                "genre": "经典励志",
+                "difficulty": 2,
+                "point": "定语从句 & 坚持不懈话题",
+                "method": "作文仿写",
+                "filename": "the_climb.mp4",
+                "overview": {
+                    "grammar": "省略 that 的定语从句；非谓语动词作主语",
+                    "skill": "慢速抒情歌的元音饱满度，单词辨音"
+                },
+                "vocab": [
+                    { "word": "Struggle", "def": "n./v. 挣扎/奋斗", "note": "核心词" },
+                    { "word": "Faith", "def": "n. 信念", "note": "keep the faith" },
+                    { "word": "Uphill", "def": "adj. 上坡的/艰难的", "note": "uphill battle" }
+                ],
+                "cloze": [
+                    { "text": "The (1) __________ I'm facing", "answer": "struggles" },
+                    { "text": "The (2) __________ I'm taking", "answer": "chances" },
+                    { "text": "No I'm not (3) __________", "answer": "breaking" }
+                ],
+                "syntax": {
+                    "target": "The struggles I'm facing, the chances I'm taking, sometimes might knock me down but no I'm not breaking.",
+                    "blocks": [
+                        { "type": "S", "text": "The struggles (that I'm facing)" },
+                        { "type": "V", "text": "might knock down... am not breaking" }
+                    ],
+                    "translation": "我正面临的挣扎，我正冒的风险，有时会将我击倒，但我绝不崩溃。"
+                },
+                "grammar": {
+                    "rule": "定语从句的关系词省略",
+                    "desc": "当关系代词 (that) 在从句中作宾语时，可以省略。",
+                    "q": "合并：This is the book. I bought the book yesterday.",
+                    "a": "This is the book I bought yesterday."
+                },
+                "homework": [
+                    { "type": "Recite", "text": "背诵金句 'There's always gonna be another mountain...'。" },
+                    { "type": "Write", "text": "话题 'Perseverance'，使用 struggle 和 faith 造句。" }
+                ],
+                "lyrics": [
+                    { "en": "I can almost see it", "cn": "我依稀看见" },
+                    { "en": "That dream I'm dreaming but there's a voice inside my head saying", "cn": "那个我正在追逐的梦，但脑海里有个声音在说" },
+                    { "en": "You'll never reach it", "cn": "你永远也无法抵达" },
+                    { "en": "Every step I'm taking", "cn": "我迈出的每一步" },
+                    { "en": "Every move I make feels lost with no direction", "cn": "我做的每一个举动都感觉迷失了方向" },
+                    { "en": "My faith is shaking", "cn": "我的信念在动摇" },
+                    { "en": "But I, I gotta keep trying", "cn": "但是我，我必须继续尝试" },
+                    { "en": "Gotta keep my head held high", "cn": "必须昂首挺胸" },
+                    { "en": "There's always gonna be another mountain", "cn": "总会有另一座高山" },
+                    { "en": "I'm always gonna wanna make it move", "cn": "我总想将其撼动" },
+                    { "en": "Always gonna be an uphill battle", "cn": "这总会是一场艰难的战斗" },
+                    { "en": "Sometimes I'm gonna have to lose", "cn": "有时我不得不输" },
+                    { "en": "Ain't about how fast I get there", "cn": "重要的不是我多快到达" },
+                    { "en": "Ain't about what's waiting on the other side", "cn": "也不在于彼岸有什么在等待" },
+                    { "en": "It's the climb", "cn": "意义在于攀登的过程" }
+                ]
+            },
+            {
+                "id": 15,
+                "title": "Flowers",
+                "artist": "Miley Cyrus",
+                "genre": "最新热单",
+                "difficulty": 2,
+                "point": "反身代词 & 情态动词 (Can)",
+                "method": "语法逻辑",
+                "filename": "flowers.mp4",
+                "overview": {
+                    "grammar": "反身代词 Myself 的用法；比较级",
+                    "skill": "现代流行语速，听辨 can 的弱读"
+                },
+                "vocab": [
+                    { "word": "Remorse", "def": "n. 悔恨", "note": "" },
+                    { "word": "Regret", "def": "n./v. 遗憾", "note": "" },
+                    { "word": "Forgive", "def": "v. 原谅", "note": "" }
+                ],
+                "cloze": [
+                    { "text": "I can buy (1) __________ flowers", "answer": "myself" },
+                    { "text": "Talk to myself for (2) __________", "answer": "hours" },
+                    { "text": "I can (3) __________ myself dancing", "answer": "take" }
+                ],
+                "syntax": {
+                    "target": "I can take myself dancing and I can hold my own hand.",
+                    "blocks": [
+                        { "type": "S", "text": "I" },
+                        { "type": "V", "text": "can take" },
+                        { "type": "O", "text": "myself" },
+                        { "type": "Compl", "text": "dancing" }
+                    ],
+                    "translation": "我可以独自起舞，亦能自我相拥。"
+                },
+                "grammar": {
+                    "rule": "反身代词 (Reflexive Pronouns)",
+                    "desc": "动作回到执行者本身 (I love myself)。Buy myself flowers 是双宾语结构。",
+                    "q": "翻译：请照顾好你自己。",
+                    "a": "Please take care of yourself."
+                },
+                "homework": [
+                    { "type": "Recite", "text": "背诵 Chorus，增强自信。" },
+                    { "type": "Write", "text": "模仿 'I can... myself...' 写三件你可以独立完成的事情。" }
+                ],
+                "lyrics": [
+                    { "en": "We were good, we were gold", "cn": "我们曾那样好，情比金坚" },
+                    { "en": "Kinda dream that can't be sold", "cn": "那种千金不换的梦" },
+                    { "en": "We were right 'til we weren't", "cn": "我们曾是对的，直到不再是" },
+                    { "en": "Built a home and watched it burn", "cn": "筑起爱巢又眼看它楼塌了" },
+                    { "en": "I didn't wanna leave you, I didn't wanna lie", "cn": "我本不想离开你，我本不想撒谎" },
+                    { "en": "Started to cry but then remembered I", "cn": "开始哭泣，但我突然想起" },
+                    { "en": "I can buy myself flowers", "cn": "我可以给自己买花" },
+                    { "en": "Write my name in the sand", "cn": "在沙滩写下我的名字" },
+                    { "en": "Talk to myself for hours", "cn": "和自己对话几个小时" },
+                    { "en": "Say things you don't understand", "cn": "说些你不懂的话" },
+                    { "en": "I can take myself dancing", "cn": "我可以带自己去跳舞" },
+                    { "en": "And I can hold my own hand", "cn": "我可以牵住我自己的手" },
+                    { "en": "Yeah, I can love me better than you can", "cn": "是的，我能比你更好地爱自己" }
+                ]
+            },
+            {
+                "id": 16,
+                "title": "Try Everything",
+                "artist": "Shakira",
+                "genre": "现代动感",
+                "difficulty": 2,
+                "point": "让步状语从句 & 语速稍快",
+                "method": "进阶听力",
+                "filename": "try_everything.mp4",
+                "overview": {
+                    "grammar": "Even though 引导的让步状语从句",
+                    "skill": "适应较快语速，特别是连读 (start again)"
+                },
+                "vocab": [
+                    { "word": "Succeed", "def": "v. 成功", "note": "" },
+                    { "word": "Mess up", "def": "v. 搞砸", "note": "口语" },
+                    { "word": "Give in", "def": "v. 屈服", "note": "" }
+                ],
+                "cloze": [
+                    { "text": "I won't give (1) __________", "answer": "up" },
+                    { "text": "No I won't give (2) __________", "answer": "in" },
+                    { "text": "Nobody learns (3) __________ getting it wrong", "answer": "without" }
+                ],
+                "syntax": {
+                    "target": "Nobody learns without getting it wrong.",
+                    "blocks": [
+                        { "type": "S", "text": "Nobody" },
+                        { "type": "V", "text": "learns" },
+                        { "type": "Adv", "text": "without getting it wrong (双重否定)" }
+                    ],
+                    "translation": "不经历错误，无人能学会。"
+                },
+                "grammar": {
+                    "rule": "让步状语从句 (Even though)",
+                    "desc": "Even though 引导事实 (虽然)，Even if 引导假设 (即使)。",
+                    "q": "改错：Even though it rained, but we went out.",
+                    "a": "Even though it rained, we went out."
+                },
+                "homework": [
+                    { "type": "Recite", "text": "背诵 'I won't give up...'。" },
+                    { "type": "Write", "text": "写一句励志的话，使用 'Nobody... without...' 结构。" }
+                ],
+                "lyrics": [
+                    { "en": "I messed up tonight, I lost another fight", "cn": "今晚我搞砸了，我又输了一仗" },
+                    { "en": "I still mess up but I'll just start again", "cn": "我依然会搞砸，但我会重新开始" },
+                    { "en": "I keep falling down, I keep on hitting the ground", "cn": "我不断跌倒，我不断重重摔在地上" },
+                    { "en": "I always get up now to see what's next", "cn": "我总是立刻爬起，看看接下来是什么" },
+                    { "en": "Birds don't just fly, they fall down and get up", "cn": "鸟儿不只飞翔，它们跌落再升起" },
+                    { "en": "Nobody learns without getting it wrong", "cn": "不犯错就学不会" },
+                    { "en": "I won't give up, no I won't give in", "cn": "我不会放弃，绝不屈服" },
+                    { "en": "Till I reach the end and then I'll start again", "cn": "直到我抵达终点，然后我会重新出发" },
+                    { "en": "No I won't leave, I wanna try everything", "cn": "不，我不会离开，我想要尝试一切" },
+                    { "en": "I wanna try even though I could fail", "cn": "即使可能会失败，我也要尝试" }
+                ]
+            },
+            {
+                "id": 17,
+                "title": "Breakaway",
+                "artist": "Kelly Clarkson",
+                "genre": "经典流行",
+                "difficulty": 2,
+                "point": "动词短语 (Break away) & 词汇积累",
+                "method": "词汇积累",
+                "filename": "breakaway.mp4",
+                "overview": {
+                    "grammar": "不定式作目的状语；将来时态的决心表达",
+                    "skill": "听辨连读 break away, make a, take a"
+                },
+                "vocab": [
+                    { "word": "Risk", "def": "n./v. 风险", "note": "Take a risk" },
+                    { "word": "Sacrifice", "def": "v./n. 牺牲", "note": "" },
+                    { "word": "Satisfied", "def": "adj. 满意的", "note": "" }
+                ],
+                "cloze": [
+                    { "text": "I'll (1) __________ a wish", "answer": "make" },
+                    { "text": "(2) __________ a chance", "answer": "take" },
+                    { "text": "(3) __________ a change", "answer": "make" }
+                ],
+                "syntax": {
+                    "target": "I'll do what it takes 'til I touch the sky.",
+                    "blocks": [
+                        { "type": "S", "text": "I" },
+                        { "type": "V", "text": "'ll do" },
+                        { "type": "O", "text": "what it takes (宾语从句)" },
+                        { "type": "Adv Clause", "text": "'til I touch the sky" }
+                    ],
+                    "translation": "我将不惜一切代价，直至触碰苍穹。"
+                },
+                "grammar": {
+                    "rule": "动词短语 'End up'",
+                    "desc": "End up doing (最终做) / End up + adj. (最终处于...状态)。",
+                    "q": "翻译：我们最后去了电影院。",
+                    "a": "We ended up going to the cinema."
+                },
+                "homework": [
+                    { "type": "Recite", "text": "背诵 'I'll spread my wings...'。" },
+                    { "type": "Write", "text": "话题 'My Dream'，用上 'Take a chance'。" }
+                ],
+                "lyrics": [
+                    { "en": "Grew up in a small town", "cn": "在小镇长大" },
+                    { "en": "And when the rain would fall down", "cn": "当雨落下时" },
+                    { "en": "I'd just stare out my window", "cn": "我只会凝视窗外" },
+                    { "en": "Dreaming of what could be", "cn": "梦想着未来的可能" },
+                    { "en": "And if I'd end up happy I would pray", "cn": "以及我最终是否会幸福，我会祈祷" },
+                    { "en": "I'll spread my wings and I'll learn how to fly", "cn": "我要张开双翼，学会飞翔" },
+                    { "en": "I'll do what it takes 'til I touch the sky", "cn": "我会不惜一切，直到触摸天际" },
+                    { "en": "And I'll make a wish, take a chance, make a change", "cn": "许下心愿，抓住机会，做出改变" },
+                    { "en": "And breakaway", "cn": "然后挣脱束缚" },
+                    { "en": "Out of the darkness and into the sun", "cn": "冲出黑暗，飞向阳光" },
+                    { "en": "But I won't forget all the ones that I love", "cn": "但我不会忘记所有我爱的人" },
+                    { "en": "I'll take a risk, take a chance, make a change", "cn": "我会去冒险，抓住机会，做出改变" },
+                    { "en": "And breakaway", "cn": "然后挣脱束缚" }
+                ]
+            },
+            {
+                "id": 18,
+                "title": "Hero",
+                "artist": "Mariah Carey",
+                "genre": "经典抒情",
+                "difficulty": 2,
+                "point": "抽象名词 (Courage/Strength) & 朗读背诵",
+                "method": "朗读背诵",
+                "filename": "hero.mp4",
+                "overview": {
+                    "grammar": "With 引导的介词短语作定语或状语",
+                    "skill": "极慢速清晰发音，适合练习单词听写"
+                },
+                "vocab": [
+                    { "word": "Courage", "def": "n. 勇气", "note": "抽象名词" },
+                    { "word": "Sorrow", "def": "n. 悲伤", "note": "" },
+                    { "word": "Survive", "def": "v. 幸存", "note": "" }
+                ],
+                "cloze": [
+                    { "text": "If you look inside your (1) __________", "answer": "heart" },
+                    { "text": "If you reach into your (2) __________", "answer": "soul" },
+                    { "text": "With the (3) __________ to carry on", "answer": "strength" }
+                ],
+                "syntax": {
+                    "target": "And then a hero comes along with the strength to carry on.",
+                    "blocks": [
+                        { "type": "S", "text": "a hero" },
+                        { "type": "V", "text": "comes along" },
+                        { "type": "Mod", "text": "with the strength to carry on (伴随)" }
+                    ],
+                    "translation": "那位带着坚持之力的英雄便会降临。"
+                },
+                "grammar": {
+                    "rule": "With + Noun + to do",
+                    "desc": "With结构作修饰。Strength to carry on (坚持下去的力量)。",
+                    "q": "扩写：I study hard. (with determination)",
+                    "a": "I study hard with the determination to pass the exam."
+                },
+                "homework": [
+                    { "type": "Recite", "text": "背诵第一段，注意押韵。" },
+                    { "type": "Write", "text": "写一段关于“心中的英雄”的短文，使用3个抽象名词。" }
+                ],
+                "lyrics": [
+                    { "en": "There's a hero if you look inside your heart", "cn": "有一位英雄，如果你向内心深处探寻" },
+                    { "en": "You don't have to be afraid of what you are", "cn": "你无需害怕面对真实的自己" },
+                    { "en": "There's an answer if you reach into your soul", "cn": "会有一个答案，如果你触碰灵魂深处" },
+                    { "en": "And the sorrow that you know will melt away", "cn": "而你所熟知的悲伤终将消融" },
+                    { "en": "And then a hero comes along", "cn": "然后一位英雄会出现" },
+                    { "en": "With the strength to carry on", "cn": "带着坚持下去的力量" },
+                    { "en": "And you cast your fears aside", "cn": "你将恐惧抛诸脑后" },
+                    { "en": "And you know you can survive", "cn": "你知道你能活下去" },
+                    { "en": "So when you feel like hope is gone", "cn": "当你感觉希望渺茫" },
+                    { "en": "Look inside you and be strong", "cn": "审视内心，坚强起来" },
+                    { "en": "And you'll finally see the truth", "cn": "你终将看到真相" },
+                    { "en": "That a hero lies in you", "cn": "英雄就在你心中" }
+                ]
+            },
+            {
+                "id": 19,
+                "title": "7 Years",
+                "artist": "Lukas Graham",
+                "genre": "现代叙事",
+                "difficulty": 3,
+                "point": "时间状语切换 & 叙事/时态",
+                "method": "叙事/时态",
+                "filename": "7_years.mp4",
+                "overview": {
+                    "grammar": "时态的流畅切换：一般过去时 -> 将来进行时",
+                    "skill": "适应“讲故事”式的快速念白，抓取时间节点"
+                },
+                "vocab": [
+                    { "word": "Roam", "def": "v. 漫游/流浪", "note": "" },
+                    { "word": "Glory", "def": "n. 荣耀", "note": "" },
+                    { "word": "Secure", "def": "adj./v. 安全的/保卫", "note": "" }
+                ],
+                "cloze": [
+                    { "text": "Once I was (1) __________ years old", "answer": "seven" },
+                    { "text": "Soon we'll be (2) __________ years old", "answer": "30" },
+                    { "text": "Soon I'll be (3) __________ years old", "answer": "60" }
+                ],
+                "syntax": {
+                    "target": "Once I was seven years old my mama told me go make yourself some friends or you'll be lonely.",
+                    "blocks": [
+                        { "type": "Adv", "text": "Once I was seven years old" },
+                        { "type": "Main", "text": "my mama told me..." },
+                        { "type": "Quote", "text": "go make friends or you'll be lonely" }
+                    ],
+                    "translation": "七岁那年，妈妈告诉我：“去交些朋友吧，否则你会感到孤单。”"
+                },
+                "grammar": {
+                    "rule": "Or 表示“否则”",
+                    "desc": "祈使句 + , + or + 将来时。",
+                    "q": "翻译：努力学习，否则你会考试不及格。",
+                    "a": "Study hard, or you will fail the exam."
+                },
+                "homework": [
+                    { "type": "Recite", "text": "背诵开头 'Once I was seven years old...'。" },
+                    { "type": "Write", "text": "模仿歌词写一段关于你自己 'Once I was 10 years old...' 的回忆。" }
+                ],
+                "lyrics": [
+                    { "en": "Once I was seven years old my mama told me", "cn": "曾经我七岁那年，妈妈告诉我" },
+                    { "en": "Go make yourself some friends or you'll be lonely", "cn": "去交些朋友吧，否则你会很孤单" },
+                    { "en": "Once I was seven years old", "cn": "曾经我七岁那年" },
+                    { "en": "It was a big big world, but we thought we were bigger", "cn": "那是个巨大的世界，但我们自以为比世界更大" },
+                    { "en": "Pushing each other to the limits, we were learning quicker", "cn": "将彼此推向极限，我们学得更快" },
+                    { "en": "Once I was eleven years old my daddy told me", "cn": "曾经我十一岁那年，爸爸告诉我" },
+                    { "en": "Go get yourself a wife or you'll be lonely", "cn": "去娶个老婆吧，否则你会很孤单" },
+                    { "en": "Soon we'll be thirty years old, our songs have been sold", "cn": "很快我们将三十而立，我们的歌已大卖" },
+                    { "en": "We've traveled around the world and we're still roaming", "cn": "我们已周游世界，我们仍在漂泊" },
+                    { "en": "Soon I'll be sixty years old, my daddy got sixty-one", "cn": "很快我就六十岁了，我爸爸活到了六十一" },
+                    { "en": "Remember life and then your life becomes a better one", "cn": "铭记生活，你的生活就会变得更美好" }
+                ]
+            },
+            {
+                "id": 20,
+                "title": "Hotel California",
+                "artist": "The Eagles",
+                "genre": "摇滚经典",
+                "difficulty": 3,
+                "point": "高级感官描写 & 隐喻",
+                "method": "阅读/鉴赏",
+                "filename": "hotel_california.mp4",
+                "overview": {
+                    "grammar": "感官动词 (smell, feel, see) + 宾语 + 补语",
+                    "skill": "听辨长单词 shimmering, mission, corridor"
+                },
+                "vocab": [
+                    { "word": "Shimmer", "def": "v. 闪烁", "note": "shimmering light" },
+                    { "word": "Mission", "def": "n. 使命", "note": "" },
+                    { "word": "Check out", "def": "v. 结账离店", "note": "" }
+                ],
+                "cloze": [
+                    { "text": "Warm smell of (1) __________", "answer": "colitas" },
+                    { "text": "I saw a (2) __________ light", "answer": "shimmering" },
+                    { "text": "My head grew (3) __________", "answer": "heavy" }
+                ],
+                "syntax": {
+                    "target": "Last thing I remember, I was running for the door, I had to find the passage back to the place I was before.",
+                    "blocks": [
+                        { "type": "S", "text": "The last thing I remember" },
+                        { "type": "V", "text": "was" },
+                        { "type": "Cl", "text": "I was running for the door" },
+                        { "type": "Purp", "text": "to find the passage" }
+                    ],
+                    "translation": "我记得的最后一件事，就是我正跑向大门，我必须找到通往来时的路。"
+                },
+                "grammar": {
+                    "rule": "系动词 Grow 的用法",
+                    "desc": "Grow + Adjective = Become. 表示逐渐变化。",
+                    "q": "翻译：天气渐渐变冷了。",
+                    "a": "The weather is growing cold."
+                },
+                "homework": [
+                    { "type": "Recite", "text": "背诵第一段 Verse，体会场景描写。" },
+                    { "type": "Reading", "text": "阅读关于歌词隐喻的解析，写一段读后感。" }
+                ],
+                "lyrics": [
+                    { "en": "On a dark desert highway, cool wind in my hair", "cn": "行驶在昏暗的沙漠公路上，凉风吹拂发间" },
+                    { "en": "Warm smell of colitas, rising up through the air", "cn": "空气中弥漫着柯利塔的暖香，在空气中升腾" },
+                    { "en": "Up ahead in the distance, I saw a shimmering light", "cn": "就在前方的远处，我看见微光闪烁" },
+                    { "en": "My head grew heavy and my sight grew dim", "cn": "我的头变得沉重，视线变得模糊" },
+                    { "en": "I had to stop for the night", "cn": "我必须停车过夜" },
+                    { "en": "There she stood in the doorway", "cn": "她就站在门口" },
+                    { "en": "I heard the mission bell", "cn": "我听到了教堂的钟声" },
+                    { "en": "And I was thinking to myself", "cn": "我心想" },
+                    { "en": "This could be Heaven or this could be Hell", "cn": "这可能是天堂，也可能是地狱" },
+                    { "en": "Welcome to the Hotel California", "cn": "欢迎来到加州旅馆" },
+                    { "en": "Such a lovely place (Such a lovely place)", "cn": "多么可爱的地方" },
+                    { "en": "Such a lovely face", "cn": "多么可爱的面庞" },
+                    { "en": "Last thing I remember, I was running for the door", "cn": "我记得的最后一件事，就是我正跑向大门" },
+                    { "en": "I had to find the passage back to the place I was before", "cn": "我必须找到通往来时的路" },
+                    { "en": "You can check out any time you like but you can never leave", "cn": "你随时可以结账离店，但你永远无法离开" }
+                ]
+            },
+            {
+                "id": 21,
+                "title": "Greatest Love of All",
+                "artist": "Whitney Houston",
+                "genre": "殿堂级抒情",
+                "difficulty": 2,
+                "point": "形容词最高级 & 自我价值",
+                "method": "朗读背诵",
+                "filename": "greatest_love_of_all.mp4",
+                "overview": {
+                    "grammar": "The greatest... (最高级)；不定式作主语补足语",
+                    "skill": "极具穿透力的慢速发音，适合练习元音"
+                },
+                "vocab": [
+                    { "word": "Dignity", "def": "n. 尊严", "note": "抽象词" },
+                    { "word": "Depend on", "def": "v. 依赖", "note": "" },
+                    { "word": "Possess", "def": "v. 拥有", "note": "" }
+                ],
+                "cloze": [
+                    { "text": "Never to walk in anyone's (1) __________", "answer": "shadows" },
+                    { "text": "They can't take away my (2) __________", "answer": "dignity" },
+                    { "text": "Because the (3) __________ love of all", "answer": "greatest" }
+                ],
+                "syntax": {
+                    "target": "Learning to love yourself, it is the greatest love of all.",
+                    "blocks": [
+                        { "type": "S (Gerund)", "text": "Learning to love yourself" },
+                        { "type": "V", "text": "is" },
+                        { "type": "Pred", "text": "the greatest love of all" }
+                    ],
+                    "translation": "学会爱自己，便是至高无上的爱。"
+                },
+                "grammar": {
+                    "rule": "最高级 (Superlatives)",
+                    "desc": "最高级前通常加 the。范围用 of (of all) 或 in。",
+                    "q": "造句：Health is ____ ____ ____ thing.",
+                    "a": "the most important"
+                },
+                "homework": [
+                    { "type": "Recite", "text": "背诵 Chorus。" },
+                    { "type": "Write", "text": "写作话题 'Self-confidence'，引用本歌金句。" }
+                ],
+                "lyrics": [
+                    { "en": "I believe the children are our future", "cn": "我相信孩子是我们的未来" },
+                    { "en": "Teach them well and let them lead the way", "cn": "好好教导他们，让他们走在前方" },
+                    { "en": "Show them all the beauty they possess inside", "cn": "向他们展示内在所有的美" },
+                    { "en": "Give them a sense of pride to make it easier", "cn": "给他们一种自豪感，让成长之路更轻松" },
+                    { "en": "I decided long ago never to walk in anyone's shadows", "cn": "我很久以前就决定，绝不活在任何人的阴影之下" },
+                    { "en": "If I fail, if I succeed", "cn": "无论失败，还是成功" },
+                    { "en": "At least I'll live as I believe", "cn": "至少我会按我的信仰去活" },
+                    { "en": "No matter what they take from me", "cn": "无论他们夺走什么" },
+                    { "en": "They can't take away my dignity", "cn": "他们夺不走我的尊严" },
+                    { "en": "Because the greatest love of all is happening to me", "cn": "因为这世间极其伟大的爱，正在我身上发生" },
+                    { "en": "I found the greatest love of all inside of me", "cn": "我在内心深处找到了这最伟大的爱" },
+                    { "en": "The greatest love of all is easy to achieve", "cn": "这最伟大的爱很容易实现" },
+                    { "en": "Learning to love yourself, it is the greatest love of all", "cn": "学会爱自己，才是这世间最伟大的爱" }
+                ]
+            },
+            {
+                "id": 22,
+                "title": "Easy On Me",
+                "artist": "Adele",
+                "genre": "现代抒情",
+                "difficulty": 2,
+                "point": "动词短语 (Go easy on) & 否定句",
+                "method": "听写/跟读",
+                "filename": "easy_on_me.mp4",
+                "overview": {
+                    "grammar": "否定句中的 No vs Not；过去时与现在时的对比",
+                    "skill": "听辨 Go easy on me 的连读 (y-o)，以及英式滑音"
+                },
+                "vocab": [
+                    { "word": "Intention", "def": "n. 意图", "note": "Good intentions" },
+                    { "word": "Deny", "def": "v. 否认", "note": "" },
+                    { "word": "Chance", "def": "n. 机会", "note": "" }
+                ],
+                "cloze": [
+                    { "text": "There ain't no (1) __________ in this river", "answer": "gold" },
+                    { "text": "Go (2) __________ on me, baby", "answer": "easy" },
+                    { "text": "I had no (3) __________ to choose", "answer": "time" }
+                ],
+                "syntax": {
+                    "target": "I had no time to choose what I chose to do.",
+                    "blocks": [
+                        { "type": "S", "text": "I" },
+                        { "type": "V", "text": "had" },
+                        { "type": "O", "text": "no time" },
+                        { "type": "Mod", "text": "to choose (定语)" },
+                        { "type": "O Clause", "text": "what I chose to do" }
+                    ],
+                    "translation": "我当时根本没时间去斟酌我所做的那些选择。"
+                },
+                "grammar": {
+                    "rule": "短语 'Go easy on'",
+                    "desc": "意为：对某人温和、宽容。",
+                    "q": "翻译：别对他太严厉，宽容点。",
+                    "a": "Don't be too hard on him; go easy on him."
+                },
+                "homework": [
+                    { "type": "Recite", "text": "背诵 Chorus。" },
+                    { "type": "Write", "text": "在日记中用 Go easy on yourself 安慰自己。" }
+                ],
+                "lyrics": [
+                    { "en": "There ain't no gold in this river", "cn": "这条河里不再有金子" },
+                    { "en": "That I've been washing my hands in forever", "cn": "我曾无数次在此洗涤双手" },
+                    { "en": "I know there is hope in these waters", "cn": "我知道这水中仍有希望" },
+                    { "en": "But I can't bring myself to swim", "cn": "但我无法强迫自己去游" },
+                    { "en": "When I am drowning in this silence", "cn": "当我溺毙于这死寂之中" },
+                    { "en": "Baby, let me in", "cn": "宝贝，让我进去" },
+                    { "en": "Go easy on me, baby", "cn": "对我宽容一点，宝贝" },
+                    { "en": "I was still a child", "cn": "我那时还是个孩子" },
+                    { "en": "Didn't get the chance to feel the world around me", "cn": "没机会去感受周遭的世界" },
+                    { "en": "I had no time to choose what I chose to do", "cn": "我没有时间去选择我所选择做的" },
+                    { "en": "So go easy on me", "cn": "所以请对我宽容一点" }
+                ]
+            }
+        ];
+
+        // --- 2. RENDER DASHBOARD ---
+        function initDashboard() {
+            const gridContainer = document.getElementById('song-grid');
+            gridContainer.innerHTML = '';
+
+            const phases = [
+                {
+                    title: "🟢 Phase 1: Grammar Foundations (语法基石)",
+                    desc: "通过经典慢歌，夯实时态、语态与从句基础。",
+                    ids: [1, 2, 4, 5, 8, 15]
+                },
+                {
+                    title: "🔵 Phase 2: Vocab & Collocations (词汇与搭配)",
+                    desc: "积累高频短语与介词搭配，解决“听得懂单词听不懂句子”的问题。",
+                    ids: [3, 6, 9, 17, 22]
+                },
+                {
+                    title: "🟠 Phase 3: Syntax & Writing (长难句与写作)",
+                    desc: "通过拆解长句提升阅读能力，积累高级写作素材。",
+                    ids: [7, 11, 12, 14, 18, 21]
+                },
+                {
+                    title: "🟣 Phase 4: Advanced Listening (高阶听力与叙事)",
+                    desc: "挑战快速连读、复杂时态切换与文学性隐喻。",
+                    ids: [10, 13, 16, 19, 20]
+                }
+            ];
+
+            phases.forEach(phase => {
+                // Phase Header
+                const section = document.createElement('div');
+                section.className = 'phase-section';
+                section.innerHTML = `
+                    <div class="mb-6 border-b border-gray-200 pb-2">
+                        <h2 class="text-2xl font-bold text-gray-800">${phase.title}</h2>
+                        <p class="text-gray-500 mt-1">${phase.desc}</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Song Cards go here -->
+                    </div>
+                `;
+
+                const phaseGrid = section.querySelector('.grid');
+
+                // Filter and Sort Songs for this Phase
+                const phaseSongs = songsData.filter(s => phase.ids.includes(s.id));
+                // Ensure they strictly follow the order in `ids` array?
+                // The current filter keeps original order. Let's map to preserve specific order if needed, 
+                // but checking original data, IDs are mostly sequential except for the new inserted ones.
+                // Let's sort by the index in phase.ids to be precise.
+                phaseSongs.sort((a, b) => phase.ids.indexOf(a.id) - phase.ids.indexOf(b.id));
+
+                if (phaseSongs.length === 0) {
+                    phaseGrid.innerHTML = '<p class="text-gray-400 italic col-span-full">Coming soon...</p>';
+                } else {
+                    phaseSongs.forEach(song => {
+                        let stars = '';
+                        for (let i = 0; i < 3; i++) {
+                            if (i < song.difficulty) stars += '<i class="fa-solid fa-star text-yellow-400"></i>';
+                            else stars += '<i class="fa-regular fa-star text-gray-300"></i>';
+                        }
+
+                        const card = `
+                            <div class="song-card bg-white rounded-xl shadow-sm p-6 border border-gray-100 h-full flex flex-col" onclick="loadLesson(${song.id})">
+                                <div class="flex justify-between items-start mb-4">
+                                    <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold text-lg">
+                                        ${song.id}
+                                    </div>
+                                    <div class="flex space-x-1 text-sm">${stars}</div>
+                                </div>
+                                <h3 class="text-xl font-bold text-gray-900 mb-1 line-clamp-1">${song.title}</h3>
+                                <p class="text-sm text-gray-500 mb-3">${song.artist}</p>
+                                <div class="mt-auto flex flex-wrap gap-2">
+                                    <span class="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded-md">${song.genre}</span>
+                                    <span class="px-2 py-1 bg-green-50 text-green-700 text-xs rounded-md truncate max-w-full">${song.point.split('、')[0]}...</span>
+                                </div>
+                            </div>
+                        `;
+                        phaseGrid.innerHTML += card;
+                    });
+                }
+
+                gridContainer.appendChild(section);
+            });
+        }
+
+        // --- 3. LOAD LESSON ---
+        function loadLesson(id) {
+            const song = songsData.find(s => s.id === id);
+            if (!song) return;
+
+            // Update Header
+            document.getElementById('lesson-title').innerText = song.title;
+            document.getElementById('lesson-artist').innerText = `${song.artist} • ${song.genre}`;
+            document.getElementById('lesson-point').innerText = song.point;
+            document.getElementById('lesson-method').innerText = song.method;
+
+            // Set Media
+            const filename = song.filename ? song.filename : song.title.toLowerCase().replace(/ /g, '_').replace(/,/g, '') + '.mp4';
+            document.getElementById('media-filename').innerText = filename;
+            const audioSource = document.getElementById('audio-source');
+            const videoSource = document.getElementById('video-source');
+            if (audioSource && videoSource) {
+                audioSource.src = filename;
+                videoSource.src = filename;
+                document.getElementById('lyrics-video-source').src = filename;
+                document.getElementById('main-audio').load();
+                document.getElementById('main-video').load();
+                document.getElementById('lyrics-video').load();
+            }
+            setMediaMode('audio');
+
+            // Difficulty Stars
+            let starsHTML = '';
+            for (let i = 0; i < 3; i++) {
+                if (i < song.difficulty) starsHTML += '<i class="fa-solid fa-star text-xl"></i>';
+                else starsHTML += '<i class="fa-regular fa-star text-xl text-gray-300"></i>';
+            }
+            document.getElementById('lesson-difficulty').innerHTML = starsHTML;
+
+            // Update Objectives (Overview Tab)
+            document.getElementById('obj-grammar').innerText = song.overview?.grammar || song.point;
+            document.getElementById('obj-skill').innerText = song.overview?.skill || song.method;
+
+            // Update Vocabulary Tab
+            const vocabGrid = document.getElementById('vocab-grid');
+            vocabGrid.innerHTML = '';
+            const vocabList = song.vocab || [{ word: "Vocab", def: "Definition", note: "Example" }];
+            vocabList.forEach(v => {
+                vocabGrid.innerHTML += `
+                    <div class="flashcard" onclick="this.classList.toggle('flipped')">
+                        <div class="flashcard-inner">
+                            <div class="flashcard-front">
+                                <span class="bg-orange-100 text-orange-600 text-xs font-bold px-2 py-1 rounded-full mb-3 uppercase">Word</span>
+                                <h3 class="text-2xl font-bold text-gray-800">${v.word}</h3>
+                                <p class="text-gray-400 text-sm mt-2">(Click to flip)</p>
+                            </div>
+                            <div class="flashcard-back">
+                                <h4 class="text-xl font-bold text-blue-800 mb-1">${v.def}</h4>
+                                <p class="text-sm text-gray-600 italic">${v.note || ''}</p>
+                            </div>
+                        </div>
+                    </div>`;
+            });
+
+            // Update Cloze (Phase 1)
+            const clozeContainer = document.getElementById('cloze-container');
+            clozeContainer.innerHTML = '';
+            if (song.cloze && song.cloze.length > 0) {
+                song.cloze.forEach((item, index) => {
+                    const processedText = item.text.replace(/_+/g, `<span class="cloze-blank font-bold text-blue-600 cursor-pointer border-b-2 border-dashed border-blue-400 hover:bg-blue-50 px-1" onclick="reveal(this)" data-answer="${item.answer}">__________</span>`);
+                    clozeContainer.innerHTML += `<p class="mb-4 leading-loose text-lg">${processedText}</p>`;
+                });
+                clozeContainer.innerHTML += `<p class="text-sm text-gray-500 italic mt-4">(Click blanks to reveal)</p>`;
+            } else {
+                clozeContainer.innerHTML = `<p class="text-gray-500 italic">Cloze test not available for this song yet.</p>`;
+            }
+
+            // Update Syntax (Phase 2)
+            document.getElementById('syntax-target').innerText = song.syntax?.target || "Target sentence coming soon...";
+            const syntaxBlocks = document.getElementById('syntax-blocks');
+            syntaxBlocks.innerHTML = '';
+            if (song.syntax && song.syntax.blocks) {
+                song.syntax.blocks.forEach(block => {
+                    let color = "gray";
+                    if (block.type.startsWith('S')) color = "red";
+                    if (block.type.startsWith('V')) color = "blue";
+                    if (block.type.startsWith('O')) color = "green";
+                    if (block.type.startsWith('Adv') || block.type.startsWith('Mod')) color = "yellow";
+
+                    syntaxBlocks.innerHTML += `
+                        <div class="bg-${color}-50 border-l-4 border-${color}-500 p-3 rounded shadow-sm flex-1 min-w-[100px]">
+                            <span class="text-xs font-bold text-${color}-500 uppercase">${block.type}</span>
+                            <p class="text-lg font-bold text-gray-800">${block.text}</p>
+                        </div>
+                    `;
+                });
+            }
+            document.getElementById('syntax-translation').innerText = song.syntax?.translation || "";
+
+            // Update Grammar (Phase 3)
+            if (song.grammar) {
+                document.getElementById('grammar-rule-title').innerText = song.grammar.rule;
+                document.getElementById('grammar-rule-desc').innerText = song.grammar.desc;
+                document.getElementById('grammar-practice-q').innerText = song.grammar.q;
+                document.getElementById('grammar-practice-a').innerText = song.grammar.a;
+            } else {
+                document.getElementById('grammar-rule-title').innerText = song.point.split('&')[0];
+                document.getElementById('grammar-rule-desc').innerText = "Detailed grammar rules coming soon.";
+                document.getElementById('grammar-practice-q').innerText = "Practice sentence placeholder.";
+                document.getElementById('grammar-practice-a').innerText = "";
+            }
+
+            // Update Homework
+            const homeworkList = document.getElementById('homework-list');
+            homeworkList.innerHTML = '';
+            if (song.homework) {
+                song.homework.forEach(hw => {
+                    homeworkList.innerHTML += `
+                        <li class="flex items-start bg-orange-50 p-3 rounded-lg">
+                            <i class="fa-regular fa-square-check text-orange-500 mt-1 mr-3 text-xl"></i>
+                            <div>
+                                <span class="text-gray-900 font-bold block">${hw.type}</span>
+                                <span class="text-gray-700">${hw.text}</span>
+                            </div>
+                        </li>
+                    `;
+                });
+            } else {
+                homeworkList.innerHTML = `<li class="text-gray-500">Standard homework: Recite chorus and write 2 sentences using key vocab.</li>`;
+            }
+
+            // Update Teacher Notes
+            document.getElementById('teacher-point').innerText = song.point;
+            document.getElementById('teacher-method').innerText = song.method;
+            // Teacher Extra could be added to data structure if needed
+
+            // Update Lyrics
+            const lyricsContainer = document.getElementById('lyrics-container');
+            if (song.lyrics && song.lyrics.length > 0) {
+                let lyricsHTML = '';
+                song.lyrics.forEach(line => {
+                    lyricsHTML += `
+                        <div class="border-b border-gray-100 pb-2 last:border-0">
+                            <p class="text-gray-900 text-lg font-medium">${line.en}</p>
+                            <p class="text-gray-500 text-sm mt-1">${line.cn}</p>
+                        </div>
+                    `;
+                });
+                lyricsContainer.innerHTML = lyricsHTML;
+            } else {
+                lyricsContainer.innerHTML = `
+                    <div class="text-center py-8">
+                        <i class="fa-solid fa-music text-gray-300 text-4xl mb-3"></i>
+                        <p class="text-gray-500">Lyrics for "${song.title}" are coming soon.</p>
+                    </div>
+                `;
+            }
+
+            // Switch Views
+            document.getElementById('dashboard-view').classList.add('hidden');
+            document.getElementById('lesson-view').classList.remove('hidden');
+            document.getElementById('backBtn').classList.remove('hidden');
+
+            // Reset Tabs
+            switchTab('objectives');
+            window.scrollTo(0, 0);
+        }
+
+        // --- 4. MEDIA MODE TOGGLE ---
+        function setMediaMode(mode) {
+            const audioContainer = document.getElementById('audio-container');
+            const videoContainer = document.getElementById('video-container');
+            const audioBtn = document.getElementById('mode-audio');
+            const videoBtn = document.getElementById('mode-video');
+            const audioPlayer = document.getElementById('main-audio');
+            const videoPlayer = document.getElementById('main-video');
+
+            if (mode === 'audio') {
+                audioContainer.classList.remove('hidden');
+                videoContainer.classList.add('hidden');
+                videoPlayer.pause();
+
+                audioBtn.classList.add('bg-blue-600', 'text-white', 'shadow-md');
+                audioBtn.classList.remove('bg-white', 'text-gray-600', 'border', 'border-gray-200');
+
+                videoBtn.classList.remove('bg-blue-600', 'text-white', 'shadow-md');
+                videoBtn.classList.add('bg-white', 'text-gray-600', 'border', 'border-gray-200');
+            } else {
+                audioContainer.classList.add('hidden');
+                videoContainer.classList.remove('hidden');
+                audioPlayer.pause();
+
+                videoBtn.classList.add('bg-blue-600', 'text-white', 'shadow-md');
+                videoBtn.classList.remove('bg-white', 'text-gray-600', 'border', 'border-gray-200');
+
+                audioBtn.classList.remove('bg-blue-600', 'text-white', 'shadow-md');
+                audioBtn.classList.add('bg-white', 'text-gray-600', 'border', 'border-gray-200');
+            }
+        }
+
+        // --- 5. NAVIGATION ---
+        function showDashboard() {
+            document.getElementById('lesson-view').classList.add('hidden');
+            document.getElementById('dashboard-view').classList.remove('hidden');
+            document.getElementById('backBtn').classList.add('hidden');
+            document.getElementById('main-audio').pause();
+            document.getElementById('main-video').pause();
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => {
+                el.classList.remove('border-blue-500', 'text-blue-600');
+                el.classList.add('border-transparent', 'text-gray-500');
+                if (el.id === 'btn-teacher') el.classList.remove('border-yellow-500', 'text-yellow-700');
+            });
+            document.getElementById('tab-' + tabId).classList.add('active');
+            const btn = document.getElementById('btn-' + tabId);
+            btn.classList.remove('border-transparent', 'text-gray-500');
+            if (tabId === 'teacher') btn.classList.add('border-yellow-500', 'text-yellow-700');
+            else btn.classList.add('border-blue-500', 'text-blue-600');
+        }
+
+        function toggleTeacherMode() {
+            const btn = document.getElementById('btn-teacher');
+            const toggle = document.getElementById('teacherModeBtn');
+            if (btn.classList.contains('hidden')) {
+                btn.classList.remove('hidden');
+                toggle.classList.add('bg-yellow-100', 'text-yellow-800', 'border-yellow-400');
+                switchTab('teacher');
+            } else {
+                btn.classList.add('hidden');
+                toggle.classList.remove('bg-yellow-100', 'text-yellow-800', 'border-yellow-400');
+                switchTab('objectives');
+            }
+        }
+
+        function reveal(el) {
+            if (el.classList.contains('revealed')) return;
+            el.innerText = el.dataset.answer;
+            el.classList.add('revealed');
+            el.style.borderBottom = 'none';
+            el.classList.remove('cursor-pointer', 'border-dashed', 'text-blue-600');
+            el.classList.add('text-green-600');
+        }
+
+        initDashboard();
+    </script>
+</body>
+
+</html>
